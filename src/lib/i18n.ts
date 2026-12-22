@@ -1,6 +1,16 @@
-import { DeedType, PlanTier, PropertyCategory, PropertyFeatureKey, PropertyStatus, TransactionType } from '../types';
+import {
+  DeedType,
+  ModerationStatus,
+  PlanTier,
+  PropertyCategory,
+  PropertyFeatureKey,
+  PropertyStatus,
+  SupportRequestStatus,
+  SupportRequestType,
+  TransactionType,
+} from '../types';
 
-export const APP_VERSION = '0.2.0';
+export const APP_VERSION = '0.3.0';
 
 export interface ChangelogEntry {
   version: string;
@@ -12,6 +22,28 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '0.3.0',
+    date: '2026-12-22',
+    titleAr: 'التحكم بالباقات والأسعار، التواصل مع الإدارة، الإبلاغ عن التكرار وتحسينات بصرية',
+    titleEn: 'Admin-Controlled Pricing, Contact Admin, Duplicate Reports & Visual Polish',
+    itemsAr: [
+      'ربط أسعار الباقات وحدود العقارات الظاهرة في السوق المشترك مباشرة بمجموعة /plans مع تبديل شهري/سنوي ودعم الاستثناءات الفردية للمكاتب.',
+      'تطبيق سقف عرض عقارات المكاتب الشريكة حسب الباقة مع عداد واضح ولافتة ترقية أنيقة وزر تواصل مباشر.',
+      'إضافة نافذة التواصل مع الإدارة (نموذج طلبات محفوظ في قاعدة البيانات + سجل الطلبات وردود الإدارة + زر واتساب الإدارة المباشر).',
+      'إضافة دعم حالات المراجعة (مخفي/معلّم بملاحظة إدارية) وزر الإبلاغ عن تكرار العقار عبر المكاتب من درج التفاصيل.',
+      'دعم شريط إعلانات الإدارة وسعر الصرف الافتراضي من /settings/platform.',
+      'ترقية الحركة والانتقالات الناعمة (CSS compositor-only مع دعم prefers-reduced-motion) وإضافة صور معمارية جديدة لبانر السوق ومناطق التوسع وحالات الفراغ.',
+    ],
+    itemsEn: [
+      'Connected subscription plan pricing and Market Feed visibility limits directly to /plans with a Monthly/Yearly toggle and per-office override support.',
+      'Enforced per-plan partner listing visibility caps with a clear X-of-Y counter, upgrade banner, and quick request CTA.',
+      'Added the unified Contact Admin modal combining persisted in-app requests, live ticket history with admin replies, and a direct WhatsApp Admin button.',
+      'Added moderation status awareness (owner-only flagged/hidden notices with admin notes) and a Report Duplicate action on partner property drawers.',
+      'Connected optional dismissible platform announcement bar and default SYP exchange rate from /settings/platform.',
+      'Introduced crisp compositor-only UI animations (drawer slide, modal scale, tab cross-fade, hover lift) plus new architectural imagery for the market hero banner, expansion zones, and empty states.',
+    ],
+  },
   {
     version: '0.2.0',
     date: '2026-12-22',
@@ -156,4 +188,24 @@ export const FEATURE_BY_CATEGORY: Record<PropertyCategory, PropertyFeatureKey[]>
     'street_front',
     'ready_license',
   ],
+};
+
+export const REQUEST_TYPE_LABELS: Record<SupportRequestType, { ar: string; en: string }> = {
+  plan_upgrade: { ar: 'ترقية الباقة', en: 'Plan Upgrade' },
+  region_unlock: { ar: 'فتح منطقة', en: 'Region Unlock' },
+  duplicate_report: { ar: 'بلاغ تكرار عقار', en: 'Duplicate Report' },
+  support: { ar: 'دعم فني عام', en: 'General Support' },
+};
+
+export const REQUEST_STATUS_LABELS: Record<SupportRequestStatus, { ar: string; en: string }> = {
+  open: { ar: 'مفتوح', en: 'Open' },
+  in_review: { ar: 'قيد المراجعة', en: 'In Review' },
+  resolved: { ar: 'تم الحل', en: 'Resolved' },
+  rejected: { ar: 'مرفوض', en: 'Rejected' },
+};
+
+export const MODERATION_LABELS: Record<ModerationStatus, { ar: string; en: string }> = {
+  approved: { ar: 'معتمد', en: 'Approved' },
+  flagged: { ar: 'بانتظار مراجعة الإدارة', en: 'Flagged for Review' },
+  hidden: { ar: 'مخفي من السوق بقرار إداري', en: 'Hidden by Admin' },
 };

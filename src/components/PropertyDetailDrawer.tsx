@@ -1,8 +1,12 @@
 import React, { useState } from 'react';
 import {
+  AlertTriangle,
   Building2,
   CheckCircle2,
   ExternalLink,
+  EyeOff,
+  Flag,
+  Headphones,
   Lock,
   MapPin,
   MessageCircle,
@@ -12,6 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import {
+  ContactAdminContext,
   Entitlement,
   Language,
   Office,
@@ -24,6 +29,7 @@ import {
   CATEGORY_LABELS,
   DEED_LABELS,
   FEATURE_LABELS,
+  MODERATION_LABELS,
   STATUS_LABELS,
   TRANSACTION_LABELS,
 } from '../lib/i18n';
@@ -50,6 +56,7 @@ interface PropertyDetailDrawerProps {
   onEdit: (property: Property) => void;
   onChangeStatus: (property: Property, status: PropertyStatus) => Promise<void>;
   onDelete: (property: Property) => Promise<void>;
+  onContactAdmin: (context: ContactAdminContext) => void;
 }
 
 export function PropertyDetailDrawer({
@@ -64,6 +71,7 @@ export function PropertyDetailDrawer({
   onEdit,
   onChangeStatus,
   onDelete,
+  onContactAdmin,
 }: PropertyDetailDrawerProps) {
   const [activeImgIdx, setActiveImgIdx] = useState(0);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -105,12 +113,12 @@ export function PropertyDetailDrawer({
   const externalMapUrl = buildExternalMapSearchUrl(property, regions);
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-ink/45">
+    <div className="fixed inset-0 z-50 flex justify-end bg-ink/45 backdrop-blur-[1px] animate-backdrop-in">
       <div className="absolute inset-0" onClick={onClose} aria-hidden="true" />
       <aside
         role="dialog"
         aria-modal="true"
-        className="relative z-10 w-full max-w-2xl bg-surface h-full overflow-y-auto border-s border-line flex flex-col"
+        className="relative z-10 w-full max-w-2xl bg-surface h-full overflow-y-auto border-s border-line flex flex-col animate-drawer-in"
       >
         {/* Sticky Drawer Header */}
         <div className="sticky top-0 z-20 bg-surface border-b border-line px-6 py-4 flex items-center justify-between gap-4">
@@ -226,15 +234,77 @@ export function PropertyDetailDrawer({
             </div>
 
             {!isOwner && (
-              <button
-                onClick={() => openExternalSafe(whatsappUrl)}
-                className="inline-flex items-center gap-2 px-4 py-2 bg-whatsapp hover:bg-whatsapp-hover text-on-whatsapp text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <MessageCircle className="w-4 h-4" />
-                {ar ? 'تواصل عبر واتساب' : 'WhatsApp Office'}
-              </button>
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => openExternalSafe(whatsappUrl)}
+                  className="inline-flex items-center gap-2 px-4 py-2 bg-whatsapp hover:bg-whatsapp-hover text-on-whatsapp text-xs font-semibold rounded-md transition-colors whitespace-nowrap cursor-pointer"
+                >
+                  <MessageCircle className="w-4 h-4" />
+                  {ar ? 'تواصل عبر واتساب' : 'WhatsApp Office'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onContactAdmin({
+                      type: 'duplicate_report',
+                      propertyId: property.id,
+                      propertyRefCode: property.refCode,
+                      propertyTitle: property.title,
+                    })
+                  }
+                  className="inline-flex items-center gap-1.5 px-3 py-2 bg-surface border border-line hover:border-danger/40 hover:text-danger text-muted text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer"
+                >
+                  <Flag className="w-3.5 h-3.5" />
+                  {ar ? 'إبلاغ عن تكرار' : 'Report Duplicate'}
+                </button>
+              </div>
             )}
           </div>
+
+          {/* Owner-only Moderation Status Notice */}
+          {isOwner && property.moderationStatus && property.moderationStatus !== 'approved' && (
+            <div
+              className={`p-4 rounded-lg border flex flex-wrap items-start justify-between gap-3 ${
+                property.moderationStatus === 'hidden'
+                  ? 'bg-danger-surface border-danger/30 text-on-danger-surface'
+                  : 'bg-lock-surface border-lock/30 text-on-lock-surface'
+              }`}
+            >
+              <div className="flex items-start gap-2.5 min-w-0 text-xs leading-relaxed">
+                {property.moderationStatus === 'hidden' ? (
+                  <EyeOff className="w-4 h-4 shrink-0 mt-0.5" />
+                ) : (
+                  <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                )}
+                <div className="space-y-1">
+                  <div className="font-bold">
+                    {MODERATION_LABELS[property.moderationStatus][lang]}
+                  </div>
+                  {property.moderationNote && (
+                    <p className="text-ink/90 whitespace-pre-wrap">{property.moderationNote}</p>
+                  )}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  onContactAdmin({
+                    type: 'support',
+                    propertyId: property.id,
+                    propertyRefCode: property.refCode,
+                    prefillMessage: ar
+                      ? `بخصوص ملاحظة الإدارة على العقار (${property.refCode}): `
+                      : `Regarding admin moderation on listing (${property.refCode}): `,
+                  })
+                }
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-surface border border-line hover:bg-surface-muted text-ink text-xs font-semibold rounded-md whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <Headphones className="w-3.5 h-3.5" />
+                {ar ? 'مراجعة الإدارة' : 'Contact Admin'}
+              </button>
+            </div>
+          )}
 
           {/* Bordered Spec Tiles */}
           <div>
@@ -343,18 +413,33 @@ export function PropertyDetailDrawer({
                 </button>
               </div>
             ) : (
-              <div className="p-4 bg-lock-surface border border-lock/30 rounded-lg text-xs text-on-lock-surface flex items-start gap-2.5">
-                <Lock className="w-4 h-4 text-lock shrink-0 mt-0.5" />
-                <div>
-                  <div className="font-semibold">
-                    {ar ? 'تفاصيل الموقع مقفلة ضمن باقتك الحالية' : 'Exact location locked by your current plan'}
+              <div className="p-4 bg-lock-surface border border-lock/30 rounded-lg text-xs text-on-lock-surface flex flex-wrap items-start justify-between gap-3">
+                <div className="flex items-start gap-2.5 min-w-0">
+                  <Lock className="w-4 h-4 text-lock shrink-0 mt-0.5" />
+                  <div>
+                    <div className="font-semibold">
+                      {ar ? 'تفاصيل الموقع مقفلة ضمن باقتك الحالية' : 'Exact location locked by your current plan'}
+                    </div>
+                    <p className="mt-0.5">
+                      {ar
+                        ? `منطقة (${regionName}) تتطلب ترقية الباقة عبر الإدارة لعرض الشارع والإحداثيات.`
+                        : `Upgrade via administration to unlock street details and coordinates for ${regionName}.`}
+                    </p>
                   </div>
-                  <p className="mt-0.5">
-                    {ar
-                      ? `منطقة (${regionName}) تتطلب ترقية الباقة عبر الإدارة لعرض الشارع والإحداثيات.`
-                      : `Upgrade via administration to unlock street details and coordinates for ${regionName}.`}
-                  </p>
                 </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onContactAdmin({
+                      type: 'region_unlock',
+                      targetRegionId: property.regionId,
+                    })
+                  }
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-surface border border-lock/30 hover:bg-canvas text-ink font-semibold rounded-md whitespace-nowrap shrink-0 cursor-pointer"
+                >
+                  <Headphones className="w-3.5 h-3.5 text-lock" />
+                  {ar ? 'طلب فتح المنطقة' : 'Request Unlock'}
+                </button>
               </div>
             )}
           </div>

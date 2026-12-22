@@ -1,8 +1,26 @@
 import React, { useState } from 'react';
-import { Check, Copy, Lock, LockOpen, Monitor, ShieldCheck } from 'lucide-react';
-import { Entitlement, Language, Office, PlanTier, RegionItem } from '../types';
+import {
+  Check,
+  CheckCircle2,
+  Copy,
+  Headphones,
+  Lock,
+  LockOpen,
+  Monitor,
+  ShieldCheck,
+} from 'lucide-react';
+import {
+  ContactAdminContext,
+  Entitlement,
+  Language,
+  Office,
+  PlanDefinition,
+  PlanTier,
+  RegionItem,
+} from '../types';
 import { APP_VERSION, CHANGELOG, PLAN_LABELS } from '../lib/i18n';
-import { isRegionAllowed } from '../lib/utils';
+import { getEffectiveMaxListings, getEffectiveVisibleMarketLimit, getPlanByTier } from '../lib/plans';
+import { formatUsd, isRegionAllowed } from '../lib/utils';
 
 const WINDOWS_BUILD_CMD = 'npm install -D electron electron-builder && npm run electron:build:win -- --x64';
 
@@ -10,76 +28,275 @@ export function PlansView({
   lang,
   office,
   entitlement,
+  plans,
   regions,
   ownListingCount,
+  visiblePartnerCount,
+  onContactAdmin,
 }: {
   lang: Language;
   office: Office;
   entitlement: Entitlement | null;
+  plans: PlanDefinition[];
   regions: RegionItem[];
   ownListingCount: number;
+  visiblePartnerCount: number;
+  onContactAdmin: (context: ContactAdminContext) => void;
 }) {
   const ar = lang === 'ar';
+  const [billing, setBilling] = useState<'monthly' | 'yearly'>('monthly');
+
   const currentTier: PlanTier = entitlement?.planTier || 'trial';
+  const currentPlan = getPlanByTier(plans, currentTier);
   const status = entitlement?.status || 'active';
-  const maxListings = entitlement?.maxListings ?? PLAN_LABELS[currentTier].maxListings;
-  const pct = Math.min(100, Math.round((ownListingCount / Math.max(1, maxListings)) * 100));
+  const maxListings = getEffectiveMaxListings(entitlement, plans);
+  const maxVisibleMarket = getEffectiveVisibleMarketLimit(entitlement, plans);
+  const hasVisibleOverride = typeof entitlement?.maxVisibleListings === 'number';
+  const hasCustomPrice = typeof entitlement?.customMonthlyPriceUsd === 'number';
+
+  const ownPct = Math.min(100, Math.round((ownListingCount / Math.max(1, maxListings)) * 100));
+  const marketPct = Math.min(100, Math.round((visiblePartnerCount / Math.max(1, maxVisibleMarket)) * 100));
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 animate-view-in">
       {/* Current Entitlement Summary */}
-      <div className="bg-surface border border-line rounded-lg p-6 grid md:grid-cols-3 gap-6">
-        <div className="space-y-1">
+      <div className="bg-surface border border-line rounded-xl p-6 grid md:grid-cols-3 gap-6">
+        <div className="space-y-1.5">
           <span className="text-xs text-subtle">{ar ? 'الباقة الحالية للمكتب' : 'Current Office Plan'}</span>
-          <div className="text-2xl font-bold text-ink">{PLAN_LABELS[currentTier][lang]}</div>
-          <div className="text-xs text-brand font-mono" dir="ltr">{office.handle}</div>
-        </div>
-
-        <div className="space-y-2">
-          <div className="flex items-center justify-between text-xs">
-            <span className="text-subtle">{ar ? 'سعة العقارات المستخدمة' : 'Listing Quota'}</span>
-            <span className="font-mono font-semibold text-ink tabular-nums" dir="ltr">
-              {ownListingCount} / {maxListings}
+          <div className="flex items-baseline gap-2.5 flex-wrap">
+            <div className="text-2xl font-bold text-ink">
+              {ar ? currentPlan.nameAr : currentPlan.nameEn}
+            </div>
+            <span className="font-mono text-sm font-semibold text-brand tabular-nums" dir="ltr">
+              {hasCustomPrice
+                ? `${formatUsd(entitlement!.customMonthlyPriceUsd!)}/${ar ? 'شهر' : 'mo'}`
+                : currentPlan.monthlyPriceUsd === 0
+                  ? ar ? 'مجانية' : 'Free'
+                  : `${formatUsd(currentPlan.monthlyPriceUsd)}/${ar ? 'شهر' : 'mo'}`}
             </span>
           </div>
-          <div className="h-2 bg-surface-muted rounded-full overflow-hidden">
-            <div
-              className="h-full bg-brand transition-all"
-              style={{ width: `${pct}%` }}
-            />
+          <div className="text-xs text-muted font-mono" dir="ltr">{office.handle}</div>
+          {hasCustomPrice && (
+            <div className="text-[11px] text-on-brand-surface bg-brand-surface border border-brand/20 rounded px-2 py-0.5 inline-block">
+              {ar ? 'سعر مخصص لمكتبك من الإدارة' : 'Custom admin price active'}
+            </div>
+          )}
+          <div className="pt-1">
+            <span
+              className={`text-xs font-medium ${
+                status === 'active' ? 'text-whatsapp' : 'text-danger'
+              }`}
+            >
+              {status === 'active'
+                ? ar ? 'الاشتراك مفعّل' : 'Active subscription'
+                : ar ? 'الاشتراك موقوف أو منتهي' : 'Suspended or expired'}
+            </span>
+            {entitlement?.expiresAt && (
+              <span className="text-xs text-subtle ms-2 font-mono tabular-nums" dir="ltr">
+                · {ar ? 'حتى' : 'until'} {entitlement.expiresAt.slice(0, 10)}
+              </span>
+            )}
           </div>
-          <p className="text-xs text-muted">
-            {status === 'active'
-              ? ar
-                ? 'الاشتراك مفعّل — جاهز للنشر والتعاون.'
-                : 'Subscription active — publishing enabled.'
-              : ar
-                ? 'تم تعليق أو انتهاء الاشتراك من الإدارة.'
-                : 'Subscription suspended or expired by admin.'}
-          </p>
         </div>
 
-        <div className="flex items-start gap-2.5 text-xs text-muted bg-canvas border border-line rounded-md p-3.5">
-          <ShieldCheck className="w-4 h-4 text-brand shrink-0 mt-0.5" />
-          <div className="space-y-1 leading-relaxed">
-            <div className="font-semibold text-ink">
-              {ar ? 'صلاحية للقراءة فقط' : 'Read-only Entitlement'}
+        {/* Own Listing Quota + Visible Market Cap */}
+        <div className="space-y-4">
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between text-xs">
+              <span className="text-subtle">{ar ? 'سعة عقارات مكتبك' : 'Own Listing Quota'}</span>
+              <span className="font-mono font-semibold text-ink tabular-nums" dir="ltr">
+                {ownListingCount} / {maxListings}
+              </span>
             </div>
-            <p>
-              {ar
-                ? 'إدارة الباقات وقفل أو فتح المناطق محمية بقاعدة البيانات ولا يمكن تعديلها إلا من تطبيق الإدارة (Admin App).'
-                : 'Plan tiers and region locks are enforced read-only in Firestore and managed exclusively by the Admin app.'}
-            </p>
+            <div className="h-2 bg-surface-muted rounded-full overflow-hidden">
+              <div
+                className="h-full bg-brand transition-all duration-500 ease-out"
+                style={{ width: `${ownPct}%` }}
+              />
+            </div>
           </div>
+
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between text-xs gap-2">
+              <span className="text-subtle">
+                {ar ? 'حد العرض في السوق المشترك' : 'Market Feed Visible Cap'}
+                {hasVisibleOverride && (
+                  <span className="ms-1 text-[10px] text-brand font-semibold">
+                    ({ar ? 'مخصص' : 'Custom'})
+                  </span>
+                )}
+              </span>
+              <span className="font-mono font-semibold text-ink tabular-nums" dir="ltr">
+                {Math.min(visiblePartnerCount, maxVisibleMarket)} / {maxVisibleMarket}
+              </span>
+            </div>
+            <div className="h-2 bg-surface-muted rounded-full overflow-hidden">
+              <div
+                className={`h-full transition-all duration-500 ease-out ${
+                  visiblePartnerCount > maxVisibleMarket ? 'bg-lock' : 'bg-whatsapp'
+                }`}
+                style={{ width: `${marketPct}%` }}
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Admin Contact Box */}
+        <div className="flex flex-col justify-between gap-3 bg-canvas border border-line rounded-lg p-4">
+          <div className="flex items-start gap-2.5 text-xs text-muted">
+            <ShieldCheck className="w-4 h-4 text-brand shrink-0 mt-0.5" />
+            <div className="space-y-1 leading-relaxed">
+              <div className="font-semibold text-ink">
+                {ar ? 'إدارة الأسعار والحدود عن بُعد' : 'Admin-Managed Pricing & Caps'}
+              </div>
+              <p>
+                {ar
+                  ? 'تُحدّث أسعار الباقات وحدود الظهور والمناطق مباشرة من تطبيق الإدارة. للترقية أو تعديل الحد أرسل طلباً للإدارة.'
+                  : 'Plan pricing, visibility limits, and region unlocks sync live from the Admin app. Request changes below.'}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => onContactAdmin({ type: 'plan_upgrade', targetTier: currentTier === 'enterprise' ? 'enterprise' : 'pro' })}
+            className="w-full h-9 rounded-md bg-brand hover:bg-brand-hover text-on-brand text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+          >
+            <Headphones className="w-3.5 h-3.5" />
+            {ar ? 'تواصل مع الإدارة لترقية الباقة' : 'Contact Admin to Upgrade'}
+          </button>
         </div>
       </div>
 
+      {/* Live Plans Pricing Grid */}
+      <section className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="text-base font-bold text-ink">
+              {ar ? 'باقات عقاري عندك والأسعار' : 'Plans & Pricing'}
+            </h3>
+            <p className="text-xs text-subtle mt-0.5">
+              {ar
+                ? 'الأسعار بالدولار الأمريكي (USD) ويتم التحكم بها مباشرة من الإدارة.'
+                : 'Prices in USD, dynamically controlled by platform administration.'}
+            </p>
+          </div>
+
+          <div className="inline-flex items-center p-1 bg-surface-muted border border-line rounded-lg">
+            <button
+              type="button"
+              onClick={() => setBilling('monthly')}
+              className={`px-3.5 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
+                billing === 'monthly'
+                  ? 'bg-surface text-ink border border-line shadow-sm'
+                  : 'text-muted hover:text-ink'
+              }`}
+            >
+              {ar ? 'شهري' : 'Monthly'}
+            </button>
+            <button
+              type="button"
+              onClick={() => setBilling('yearly')}
+              className={`px-3.5 py-1.5 text-xs font-semibold rounded-md transition-colors cursor-pointer ${
+                billing === 'yearly'
+                  ? 'bg-surface text-ink border border-line shadow-sm'
+                  : 'text-muted hover:text-ink'
+              }`}
+            >
+              {ar ? 'سنوي' : 'Yearly'}
+            </button>
+          </div>
+        </div>
+
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {plans.map((plan) => {
+            const isCurrent = currentTier === plan.id;
+            const price = billing === 'monthly' ? plan.monthlyPriceUsd : plan.yearlyPriceUsd;
+            const features = ar ? plan.featuresAr : plan.featuresEn;
+
+            return (
+              <div
+                key={plan.id}
+                className={`card-lift bg-surface border rounded-xl p-5 flex flex-col gap-4 ${
+                  isCurrent ? 'border-brand ring-1 ring-brand/15' : 'border-line'
+                }`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <h4 className="text-base font-bold text-ink">
+                      {ar ? plan.nameAr : plan.nameEn}
+                    </h4>
+                    <div className="mt-2 flex items-baseline gap-1 font-mono tabular-nums" dir="ltr">
+                      <span className="text-2xl font-bold text-ink">{formatUsd(price)}</span>
+                      <span className="text-xs text-subtle">
+                        /{billing === 'monthly' ? (ar ? 'شهر' : 'mo') : (ar ? 'سنة' : 'yr')}
+                      </span>
+                    </div>
+                  </div>
+                  {isCurrent && (
+                    <span className="text-[11px] font-semibold text-on-brand-surface bg-brand-surface border border-brand/20 px-2 py-0.5 rounded whitespace-nowrap">
+                      {ar ? 'باقتك' : 'Current'}
+                    </span>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-2 gap-2 text-xs pt-3 border-t border-line">
+                  <div className="bg-canvas border border-line rounded-md p-2.5">
+                    <div className="text-[10px] text-subtle">{ar ? 'عقارات مكتبك' : 'Own Quota'}</div>
+                    <div className="font-mono font-bold text-ink tabular-nums mt-0.5">
+                      {plan.maxListings}
+                    </div>
+                  </div>
+                  <div className="bg-canvas border border-line rounded-md p-2.5">
+                    <div className="text-[10px] text-subtle">{ar ? 'ظاهر بالسوق' : 'Feed Cap'}</div>
+                    <div className="font-mono font-bold text-brand tabular-nums mt-0.5">
+                      {plan.maxVisibleMarketListings}
+                    </div>
+                  </div>
+                </div>
+
+                <ul className="space-y-2 text-xs text-muted flex-1">
+                  {features.map((feat, idx) => (
+                    <li key={idx} className="flex items-start gap-2 leading-relaxed">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-brand shrink-0 mt-0.5" />
+                      <span>{feat}</span>
+                    </li>
+                  ))}
+                </ul>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    onContactAdmin({
+                      type: 'plan_upgrade',
+                      targetTier: plan.id,
+                    })
+                  }
+                  className={`w-full h-9 rounded-md text-xs font-semibold transition-colors cursor-pointer ${
+                    isCurrent
+                      ? 'bg-surface-muted border border-line text-ink hover:bg-canvas'
+                      : 'bg-brand hover:bg-brand-hover text-on-brand'
+                  }`}
+                >
+                  {isCurrent
+                    ? ar ? 'طلب تعديل / تجديد' : 'Modify / Renew'
+                    : ar ? 'طلب هذه الباقة' : 'Request This Plan'}
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
       {/* Region Access Matrix */}
-      <div className="bg-surface border border-line rounded-lg overflow-hidden">
-        <div className="px-6 py-4 border-b border-line">
+      <div className="bg-surface border border-line rounded-xl overflow-hidden">
+        <div className="px-6 py-4 border-b border-line flex items-center justify-between gap-3">
           <h3 className="text-sm font-bold text-ink">
             {ar ? 'مصفوفة صلاحية المناطق' : 'Region Access Matrix'}
           </h3>
+          <span className="text-xs text-subtle">
+            {regions.filter((r) => isRegionAllowed(r, entitlement)).length} / {regions.length}{' '}
+            {ar ? 'مفتوحة' : 'unlocked'}
+          </span>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
@@ -88,13 +305,14 @@ export function PlansView({
                 <th className="text-start font-medium px-6 py-3">{ar ? 'المنطقة' : 'Region'}</th>
                 <th className="text-start font-medium px-6 py-3">{ar ? 'الحد الأدنى للباقة' : 'Minimum Tier'}</th>
                 <th className="text-start font-medium px-6 py-3">{ar ? 'الحالة' : 'Access'}</th>
+                <th className="text-end font-medium px-6 py-3">{ar ? 'إجراء' : 'Action'}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
               {regions.map((region) => {
                 const allowed = isRegionAllowed(region, entitlement);
                 return (
-                  <tr key={region.id} className="hover:bg-canvas">
+                  <tr key={region.id} className="hover:bg-canvas transition-colors">
                     <td className="px-6 py-3 font-medium text-ink">
                       {ar ? region.nameAr : region.nameEn}
                     </td>
@@ -114,56 +332,30 @@ export function PlansView({
                         </span>
                       )}
                     </td>
+                    <td className="px-6 py-3 text-end">
+                      {!allowed ? (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onContactAdmin({
+                              type: 'region_unlock',
+                              targetRegionId: region.id,
+                            })
+                          }
+                          className="text-xs font-semibold text-brand hover:underline cursor-pointer whitespace-nowrap"
+                        >
+                          {ar ? 'طلب تفعيل' : 'Request Unlock'}
+                        </button>
+                      ) : (
+                        <span className="text-xs text-subtle">—</span>
+                      )}
+                    </td>
                   </tr>
                 );
               })}
             </tbody>
           </table>
         </div>
-      </div>
-
-      {/* Plan Comparison (Read-only, no self-service upgrade buttons) */}
-      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {(['trial', 'basic', 'pro', 'enterprise'] as PlanTier[]).map((tier) => {
-          const active = currentTier === tier;
-          return (
-            <div
-              key={tier}
-              className={`bg-surface border rounded-lg p-5 space-y-3 ${
-                active ? 'border-brand' : 'border-line'
-              }`}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <h4 className="font-bold text-ink">{PLAN_LABELS[tier][lang]}</h4>
-                {active && (
-                  <span className="text-[11px] font-semibold text-on-brand-surface bg-brand-surface px-2 py-0.5 rounded">
-                    {ar ? 'باقتك' : 'Current'}
-                  </span>
-                )}
-              </div>
-              <div className="text-xs text-muted tabular-nums space-y-1.5 pt-2 border-t border-line">
-                <div className="font-semibold text-ink">
-                  {ar
-                    ? `حتى ${PLAN_LABELS[tier].maxListings} عقار`
-                    : `Up to ${PLAN_LABELS[tier].maxListings} listings`}
-                </div>
-                <div>
-                  {tier === 'trial' || tier === 'basic'
-                    ? ar
-                      ? 'منطقة الإطلاق: عربين'
-                      : 'Launch zone: Arbin'
-                    : tier === 'pro'
-                      ? ar
-                        ? 'عربين + بلدات الغوطة القريبة'
-                        : 'Arbin + neighboring Rif Dimashq towns'
-                      : ar
-                        ? 'جميع محافظات سوريا عند الإطلاق'
-                        : 'All Syrian governorates as rolled out'}
-                </div>
-              </div>
-            </div>
-          );
-        })}
       </div>
     </div>
   );
@@ -184,9 +376,9 @@ export function ChangelogView({ lang }: { lang: Language }) {
   };
 
   return (
-    <div className="space-y-6 max-w-5xl">
+    <div className="space-y-6 max-w-5xl animate-view-in">
       {/* Header Summary */}
-      <div className="bg-surface border border-line rounded-lg p-6 flex flex-wrap items-center justify-between gap-4">
+      <div className="bg-surface border border-line rounded-xl p-6 flex flex-wrap items-center justify-between gap-4">
         <div>
           <h2 className="text-lg font-bold text-ink">
             {ar ? 'سجل التغييرات وإصدارات التطبيق' : 'Version History & Changelog'}
@@ -203,7 +395,7 @@ export function ChangelogView({ lang }: { lang: Language }) {
       </div>
 
       {/* Windows-only Electron Builder NSIS Box */}
-      <div className="bg-surface border border-line rounded-lg p-6 space-y-4">
+      <div className="bg-surface border border-line rounded-xl p-6 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-start gap-3">
             <div className="w-10 h-10 rounded-md bg-brand-surface text-brand flex items-center justify-center shrink-0">
@@ -252,7 +444,7 @@ export function ChangelogView({ lang }: { lang: Language }) {
       {/* Side-by-Side Bilingual Release Highlights */}
       <div className="space-y-4">
         {CHANGELOG.map((entry) => (
-          <article key={entry.version} className="bg-surface border border-line rounded-lg p-6 space-y-4">
+          <article key={entry.version} className="bg-surface border border-line rounded-xl p-6 space-y-4">
             <div className="flex flex-wrap items-baseline justify-between gap-4 border-b border-line pb-3">
               <h3 className="text-base font-bold text-ink">
                 {ar ? entry.titleAr : entry.titleEn}

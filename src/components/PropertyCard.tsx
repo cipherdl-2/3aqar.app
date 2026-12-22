@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { Lock, ShieldCheck } from 'lucide-react';
+import { AlertTriangle, EyeOff, Lock, ShieldCheck } from 'lucide-react';
 import { Language, Property, RegionItem } from '../types';
-import { CATEGORY_LABELS, STATUS_LABELS, TRANSACTION_LABELS } from '../lib/i18n';
+import { CATEGORY_LABELS, MODERATION_LABELS, STATUS_LABELS, TRANSACTION_LABELS } from '../lib/i18n';
 import { getRegionLabel } from '../lib/regions';
 import { getCategoryFallbackImage } from '../lib/media';
 import { formatSyp, formatUsd } from '../lib/utils';
@@ -40,7 +40,7 @@ export function PropertyCard({
   return (
     <article
       onClick={() => onSelect(property)}
-      className="group bg-surface border border-line rounded-lg overflow-hidden hover:border-brand transition-colors cursor-pointer flex flex-col"
+      className="group card-lift bg-surface border border-line rounded-lg overflow-hidden hover:border-brand cursor-pointer flex flex-col"
     >
       <div className="relative aspect-[4/3] bg-surface-muted overflow-hidden">
         <img
@@ -48,8 +48,24 @@ export function PropertyCard({
           alt={property.title}
           referrerPolicy="no-referrer"
           onError={() => setImgError(true)}
-          className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-200"
+          className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
         />
+        {isOwn && property.moderationStatus && property.moderationStatus !== 'approved' && (
+          <div
+            className={`absolute top-2.5 start-2.5 px-2 py-1 rounded text-[11px] font-semibold inline-flex items-center gap-1 border ${
+              property.moderationStatus === 'hidden'
+                ? 'bg-danger-surface text-on-danger-surface border-danger/30'
+                : 'bg-lock-surface text-on-lock-surface border-lock/30'
+            }`}
+          >
+            {property.moderationStatus === 'hidden' ? (
+              <EyeOff className="w-3 h-3 shrink-0" />
+            ) : (
+              <AlertTriangle className="w-3 h-3 shrink-0" />
+            )}
+            <span>{MODERATION_LABELS[property.moderationStatus][lang]}</span>
+          </div>
+        )}
         <div className="absolute inset-x-0 bottom-0 bg-ink/75 px-3 py-2 flex items-center justify-between text-xs text-white">
           <span className="font-mono tabular-nums tracking-tight" dir="ltr">{property.refCode}</span>
           <span className="font-medium">{TRANSACTION_LABELS[property.transactionType][lang]}</span>

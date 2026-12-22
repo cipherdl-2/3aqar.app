@@ -149,3 +149,41 @@ export function getTimestampMs(val: unknown): number {
   }
   return 0;
 }
+
+export function formatDateShort(val: unknown, lang: Language): string {
+  const ms = getTimestampMs(val);
+  if (!ms) return '';
+  try {
+    return new Intl.DateTimeFormat(lang === 'ar' ? 'ar-SY' : 'en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+    }).format(new Date(ms));
+  } catch {
+    return new Date(ms).toISOString().slice(0, 10);
+  }
+}
+
+export function buildAdminWhatsappUrl(
+  adminWhatsapp: string,
+  callerOffice: Office | null,
+  subject: string,
+  message: string,
+  lang: Language,
+): string {
+  const digits = adminWhatsapp.replace(/\D/g, '');
+  if (!digits) return '';
+  const officeLine = callerOffice
+    ? lang === 'ar'
+      ? `المكتب: ${callerOffice.officeName} (${callerOffice.handle})\nرقم التواصل: ${callerOffice.whatsappNumber}`
+      : `Office: ${callerOffice.officeName} (${callerOffice.handle})\nPhone: ${callerOffice.whatsappNumber}`
+    : '';
+
+  const text =
+    lang === 'ar'
+      ? `مرحباً إدارة عقاري عندك،\nالموضوع: ${subject}\n${officeLine}\n\n${message}`.trim()
+      : `Hello 3aqar.app Admin,\nSubject: ${subject}\n${officeLine}\n\n${message}`.trim();
+
+  return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
+}
+

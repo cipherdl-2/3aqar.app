@@ -126,7 +126,7 @@ service cloud.firestore {
           'transactionType', 'status', 'priceUsd', 'areaSqm', 'rooms', 'bathrooms',
           'floor', 'frontageMeters', 'deedType', 'features', 'governorateId',
           'regionId', 'zoneLabel', 'addressText', 'coordinates', 'images',
-          'createdAt', 'updatedAt'
+          'moderationStatus', 'moderationNote', 'createdAt', 'updatedAt'
         ]) &&
         data.refCode is string && data.refCode.size() >= 4 && data.refCode.size() <= 32 &&
         data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
@@ -154,6 +154,8 @@ service cloud.firestore {
         data.addressText is string && data.addressText.size() <= 280 &&
         isValidCoordinates(data) &&
         isStringList(data.images, 6) &&
+        (!('moderationStatus' in data) || data.moderationStatus in ['approved', 'flagged', 'hidden']) &&
+        isOptionalString(data, 'moderationNote', 500) &&
         data.createdAt is timestamp &&
         data.updatedAt is timestamp;
     }
@@ -165,6 +167,7 @@ service cloud.firestore {
         ]) &&
         data.keys().hasOnly([
           'officeId', 'planTier', 'status', 'maxListings',
+          'maxVisibleListings', 'customMonthlyPriceUsd',
           'allowedRegionIds', 'externalMapLinksEnabled', 'expiresAt',
           'adminNotes', 'updatedAt'
         ]) &&
@@ -172,10 +175,82 @@ service cloud.firestore {
         data.planTier in ['trial', 'basic', 'pro', 'enterprise'] &&
         data.status in ['active', 'suspended', 'expired'] &&
         data.maxListings is number && data.maxListings >= 0 && data.maxListings <= 100000 &&
+        isOptionalNumber(data, 'maxVisibleListings', 0, 100000) &&
+        isOptionalNumber(data, 'customMonthlyPriceUsd', 0, 1000000) &&
         isStringList(data.allowedRegionIds, 50) &&
         data.externalMapLinksEnabled is bool &&
         isOptionalString(data, 'expiresAt', 40) &&
         isOptionalString(data, 'adminNotes', 500) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPlan(data, tier) {
+      return data.keys().hasAll([
+          'id', 'nameAr', 'nameEn', 'monthlyPriceUsd', 'yearlyPriceUsd',
+          'maxListings', 'maxVisibleMarketListings', 'allowedRegionIds',
+          'featuresAr', 'featuresEn', 'active', 'sortOrder', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'nameAr', 'nameEn', 'monthlyPriceUsd', 'yearlyPriceUsd',
+          'maxListings', 'maxVisibleMarketListings', 'allowedRegionIds',
+          'featuresAr', 'featuresEn', 'active', 'sortOrder', 'updatedAt'
+        ]) &&
+        data.id == tier &&
+        data.id in ['trial', 'basic', 'pro', 'enterprise'] &&
+        data.nameAr is string && data.nameAr.size() >= 2 && data.nameAr.size() <= 80 &&
+        data.nameEn is string && data.nameEn.size() >= 2 && data.nameEn.size() <= 80 &&
+        data.monthlyPriceUsd is number && data.monthlyPriceUsd >= 0 && data.monthlyPriceUsd <= 1000000 &&
+        data.yearlyPriceUsd is number && data.yearlyPriceUsd >= 0 && data.yearlyPriceUsd <= 12000000 &&
+        data.maxListings is number && data.maxListings >= 0 && data.maxListings <= 100000 &&
+        data.maxVisibleMarketListings is number && data.maxVisibleMarketListings >= 0 && data.maxVisibleMarketListings <= 100000 &&
+        isStringList(data.allowedRegionIds, 50) &&
+        isStringList(data.featuresAr, 20) &&
+        isStringList(data.featuresEn, 20) &&
+        data.active is bool &&
+        data.sortOrder is number &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPlatformSettings(data) {
+      return data.keys().hasAll(['updatedAt']) &&
+        data.keys().hasOnly([
+          'adminWhatsapp', 'supportEmail', 'supportHoursAr', 'supportHoursEn',
+          'announcementAr', 'announcementEn', 'defaultSypRate', 'updatedAt'
+        ]) &&
+        isOptionalString(data, 'adminWhatsapp', 20) &&
+        isOptionalString(data, 'supportEmail', 160) &&
+        isOptionalString(data, 'supportHoursAr', 120) &&
+        isOptionalString(data, 'supportHoursEn', 120) &&
+        isOptionalString(data, 'announcementAr', 400) &&
+        isOptionalString(data, 'announcementEn', 400) &&
+        isOptionalNumber(data, 'defaultSypRate', 100, 10000000) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSupportRequest(data) {
+      return data.keys().hasAll([
+          'officeId', 'officeName', 'officeHandle', 'officeWhatsapp',
+          'type', 'message', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'officeId', 'officeName', 'officeHandle', 'officeWhatsapp',
+          'type', 'targetTier', 'targetRegionId', 'propertyId',
+          'duplicatePropertyId', 'message', 'status', 'adminReply',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.officeId is string && data.officeId.size() >= 1 && data.officeId.size() <= 128 &&
+        data.officeName is string && data.officeName.size() >= 2 && data.officeName.size() <= 100 &&
+        data.officeHandle is string && data.officeHandle.size() >= 13 && data.officeHandle.size() <= 44 &&
+        data.officeWhatsapp is string && data.officeWhatsapp.size() >= 8 && data.officeWhatsapp.size() <= 20 &&
+        data.type in ['plan_upgrade', 'region_unlock', 'duplicate_report', 'support'] &&
+        (!('targetTier' in data) || data.targetTier in ['trial', 'basic', 'pro', 'enterprise']) &&
+        isOptionalString(data, 'targetRegionId', 40) &&
+        isOptionalString(data, 'propertyId', 128) &&
+        isOptionalString(data, 'duplicatePropertyId', 128) &&
+        data.message is string && data.message.size() >= 5 && data.message.size() <= 1500 &&
+        data.status in ['open', 'in_review', 'resolved', 'rejected'] &&
+        isOptionalString(data, 'adminReply', 1000) &&
+        data.createdAt is timestamp &&
         data.updatedAt is timestamp;
     }
 
@@ -297,6 +372,7 @@ service cloud.firestore {
         incoming().ownerOfficeId == request.auth.uid &&
         incoming().createdAt == request.time &&
         incoming().updatedAt == request.time &&
+        (isAdmin() || (!('moderationStatus' in incoming()) && !('moderationNote' in incoming()))) &&
         exists(/databases/$(database)/documents/offices/$(request.auth.uid)) &&
         (
           !exists(/databases/$(database)/documents/entitlements/$(request.auth.uid)) ||
@@ -314,7 +390,7 @@ service cloud.firestore {
             isOwnerUid(existing().ownerUid) && (
               // Action 1: Status update (allowed even when reopening or marking reserved/closed)
               (incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
-              // Action 2: Full listing details edit (locked when status is closed)
+              // Action 2: Full listing details edit (locked when status is closed; moderation fields strictly Admin-only)
               (existing().status != 'closed' && incoming().diff(existing()).affectedKeys().hasOnly([
                 'ownerOfficeName', 'ownerWhatsapp', 'visibility', 'title', 'description',
                 'category', 'transactionType', 'status', 'priceUsd', 'areaSqm',
@@ -339,6 +415,54 @@ service cloud.firestore {
         isValidEntitlement(incoming(), officeId) &&
         incoming().updatedAt == request.time;
       allow delete: if isAdmin();
+    }
+
+    // Plan catalog — admin controlled pricing, quotas, and visible market listing caps
+    match /plans/{tier} {
+      allow get: if isValidId(tier) && isVerifiedEmail();
+      allow list: if isVerifiedEmail() && (resource.data.active == true || isAdmin());
+      allow create, update: if isAdmin() &&
+        isValidId(tier) &&
+        isValidPlan(incoming(), tier) &&
+        incoming().updatedAt == request.time;
+      allow delete: if isAdmin();
+    }
+
+    // Platform global settings (admin WhatsApp, support info, announcements, default SYP rate)
+    match /settings/{settingId} {
+      allow get: if settingId == 'platform' && isVerifiedEmail();
+      allow list: if false;
+      allow create, update: if settingId == 'platform' &&
+        isAdmin() &&
+        isValidPlatformSettings(incoming()) &&
+        incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // Office-to-Admin support requests (upgrades, region unlocks, duplicate reports, general support)
+    match /supportRequests/{requestId} {
+      allow get: if isValidId(requestId) && isVerifiedEmail() && (
+        isOwnerUid(existing().officeId) || isAdmin()
+      );
+      allow list: if isVerifiedEmail() && (
+        resource.data.officeId == request.auth.uid || isAdmin()
+      );
+      allow create: if isVerifiedEmail() &&
+        isValidId(requestId) &&
+        isValidSupportRequest(incoming()) &&
+        incoming().officeId == request.auth.uid &&
+        incoming().status == 'open' &&
+        !('adminReply' in incoming()) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/offices/$(request.auth.uid));
+      allow update: if isAdmin() &&
+        isValidId(requestId) &&
+        isValidSupportRequest(incoming()) &&
+        incoming().officeId == existing().officeId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isAdmin() && isValidId(requestId);
     }
 
     // Regions catalog (Arbin launch zone + expandable towns) — admin controlled

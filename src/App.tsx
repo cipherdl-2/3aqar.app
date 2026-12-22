@@ -1,15 +1,20 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { onAuthStateChanged, signInWithPopup, signOut, User } from 'firebase/auth';
 import {
+  AlertTriangle,
+  ArrowUpRight,
   Building2,
   CreditCard,
+  EyeOff,
   Globe,
+  Headphones,
   History,
   LayoutGrid,
   List,
   Lock,
   LogOut,
   MapPin,
+  Megaphone,
   Menu,
   MessageCircle,
   Plus,
@@ -26,9 +31,12 @@ import {
   deleteProperty,
   fetchEntitlement,
   fetchMyProperties,
+  fetchMySupportRequests,
   fetchNetworkOffices,
   fetchNetworkProperties,
   fetchOffice,
+  fetchPlans,
+  fetchPlatformSettings,
   fetchRegions,
   SavePropertyInput,
   updatePropertyDetails,
@@ -36,16 +44,20 @@ import {
 } from './lib/store';
 import {
   AppView,
+  ContactAdminContext,
   DeedType,
   Entitlement,
   Language,
   MarketFilters,
   Office,
+  PlanDefinition,
+  PlatformSettings,
   Property,
   PropertyCategory,
   PropertyFeatureKey,
   PropertyStatus,
   RegionItem,
+  SupportRequest,
   TransactionType,
 } from './types';
 import {
@@ -53,11 +65,15 @@ import {
   CATEGORY_LABELS,
   DEED_LABELS,
   FEATURE_LABELS,
+  MODERATION_LABELS,
   STATUS_LABELS,
   TRANSACTION_LABELS,
 } from './lib/i18n';
+import { DEFAULT_PLANS, getEffectiveVisibleMarketLimit, getPlanByTier } from './lib/plans';
+import { MEDIA } from './lib/media';
 import { DEFAULT_REGIONS, getRegionLabel } from './lib/regions';
 import {
+  buildAdminWhatsappUrl,
   buildWhatsappUrl,
   formatSyp,
   formatUsd,
@@ -70,6 +86,7 @@ import { AuthGate } from './components/AuthGate';
 import { PropertyCard } from './components/PropertyCard';
 import { PropertyDetailDrawer } from './components/PropertyDetailDrawer';
 import { PropertyFormModal } from './components/PropertyFormModal';
+import { ContactAdminModal } from './components/ContactAdminModal';
 import { ZoneExplorerView } from './components/ZoneExplorerView';
 import { OfficesDirectoryView } from './components/OfficesDirectoryView';
 import { ChangelogView, PlansView } from './components/PlansAndChangelogViews';
@@ -110,6 +127,10 @@ function WorkspaceApp() {
 
   const [regions, setRegions] = useState<RegionItem[]>(DEFAULT_REGIONS);
   const [entitlement, setEntitlement] = useState<Entitlement | null>(null);
+  const [plans, setPlans] = useState<PlanDefinition[]>(DEFAULT_PLANS);
+  const [platformSettings, setPlatformSettings] = useState<PlatformSettings | null>(null);
+  const [supportRequests, setSupportRequests] = useState<SupportRequest[]>([]);
+  const [loadingRequests, setLoadingRequests] = useState(false);
   const [networkProperties, setNetworkProperties] = useState<Property[]>([]);
   const [myProperties, setMyProperties] = useState<Property[]>([]);
   const [offices, setOffices] = useState<Office[]>([]);
@@ -120,13 +141,22 @@ function WorkspaceApp() {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [filters, setFilters] = useState<MarketFilters>(DEFAULT_FILTERS);
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
+  const [announcementDismissed, setAnnouncementDismissed] = useState(false);
 
   const [selectedProperty, setSelectedProperty] = useState<Property | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [editingProperty, setEditingProperty] = useState<Property | null>(null);
+  const [contactOpen, setContactOpen] = useState(false);
+  const [contactContext, setContactContext] = useState<ContactAdminContext | null>(null);
   const [toast, setToast] = useState<string | null>(null);
 
   const ar = lang === 'ar';
+
+  const openContactAdmin = useCallback((ctx?: ContactAdminContext) => {
+    setContactContext(ctx || null);
+    setContactOpen(true);
+    setMobileNavOpen(false);
+  }, []);
 
   const notify = useCallback((message: string) => {
     setToast(message);
@@ -158,6 +188,9 @@ function WorkspaceApp() {
       if (!nextUser) {
         setOffice(null);
         setEntitlement(null);
+        setPlans(DEFAULT_PLANS);
+        setPlatformSettings(null);
+        setSupportRequests([]);
         setNetworkProperties([]);
         setMyProperties([]);
         setOffices([]);
@@ -176,16 +209,31 @@ function WorkspaceApp() {
     return unsub;
   }, []);
 
+  const refreshSupportRequests = useCallback(async (uid: string) => {
+    setLoadingRequests(true);
+    try {
+      const list = await fetchMySupportRequests(uid);
+      list.sort((a, b) => getTimestampMs(b.createdAt) - getTimestampMs(a.createdAt));
+      setSupportRequests(list);
+    } catch {
+      // Keep UI functional even if supportRequests index/rules are settling
+    } finally {
+      setLoadingRequests(false);
+    }
+  }, []);
+
   const refreshAllData = useCallback(async (currentOffice: Office) => {
     setDataLoading(true);
     setLoadError(null);
     try {
-      const [regList, ent, netProps, ownProps, officeList] = await Promise.all([
+      const [regList, ent, netProps, ownProps, officeList, planList, settingsDoc] = await Promise.all([
         fetchRegions(),
         fetchEntitlement(currentOffice.id),
         fetchNetworkProperties(),
         fetchMyProperties(currentOffice.ownerUid),
         fetchNetworkOffices(),
+        fetchPlans(),
+        fetchPlatformSettings(),
       ]);
       netProps.sort((a, b) => getTimestampMs(b.createdAt) - getTimestampMs(a.createdAt));
       ownProps.sort((a, b) => getTimestampMs(b.createdAt) - getTimestampMs(a.createdAt));
@@ -194,12 +242,18 @@ function WorkspaceApp() {
       setNetworkProperties(netProps);
       setMyProperties(ownProps);
       setOffices(officeList);
+      setPlans(planList);
+      setPlatformSettings(settingsDoc);
+      if (settingsDoc?.defaultSypRate && !localStorage.getItem('aqar_syp_rate')) {
+        setSypRate(settingsDoc.defaultSypRate);
+      }
+      void refreshSupportRequests(currentOffice.ownerUid);
     } catch (err) {
       setLoadError(parseFirestoreErrorMessage(err));
     } finally {
       setDataLoading(false);
     }
-  }, []);
+  }, [refreshSupportRequests]);
 
   useEffect(() => {
     if (office) {
@@ -252,6 +306,10 @@ function WorkspaceApp() {
       const minR = filters.minRooms ? Number(filters.minRooms) : null;
 
       return source.filter((p) => {
+        // Hide admin-hidden listings from partner Market Feed (owners still see them in My Office)
+        if (p.moderationStatus === 'hidden' && p.ownerUid !== office?.ownerUid) {
+          return false;
+        }
         // Respect region lock gate on partner listings
         const regionObj = regions.find((r) => r.id === p.regionId);
         if (regionObj && !isRegionAllowed(regionObj, entitlement) && p.ownerUid !== office?.ownerUid) {
@@ -299,6 +357,43 @@ function WorkspaceApp() {
     [applyFilterList, myProperties],
   );
 
+  const effectiveVisibleLimit = useMemo(
+    () => getEffectiveVisibleMarketLimit(entitlement, plans),
+    [entitlement, plans],
+  );
+
+  const totalPartnerInNetwork = useMemo(
+    () =>
+      networkProperties.filter(
+        (p) => p.ownerUid !== office?.ownerUid && p.moderationStatus !== 'hidden',
+      ).length,
+    [networkProperties, office],
+  );
+
+  const marketCapResult = useMemo(() => {
+    let partnerShown = 0;
+    let partnerTotal = 0;
+    const cappedList: Property[] = [];
+    for (const p of filteredMarket) {
+      const isOwn = p.ownerUid === office?.ownerUid;
+      if (isOwn) {
+        cappedList.push(p);
+        continue;
+      }
+      partnerTotal += 1;
+      if (partnerShown < effectiveVisibleLimit) {
+        cappedList.push(p);
+        partnerShown += 1;
+      }
+    }
+    return {
+      cappedList,
+      partnerShown,
+      partnerTotal,
+      lockedCount: Math.max(0, partnerTotal - partnerShown),
+    };
+  }, [filteredMarket, effectiveVisibleLimit, office]);
+
   const resetFilters = () => setFilters(DEFAULT_FILTERS);
 
   const toggleFilterFeature = (key: PropertyFeatureKey) => {
@@ -335,8 +430,11 @@ function WorkspaceApp() {
   ];
 
   const activeNavMeta = navItems.find((n) => n.id === activeView) || navItems[0];
-  const displayProperties = activeView === 'my-office' ? filteredMyOffice : filteredMarket;
+  const displayProperties = activeView === 'my-office' ? filteredMyOffice : marketCapResult.cappedList;
   const selectableTowns = regions.filter((r) => r.level === 'town' || r.id === 'damascus');
+  const currentPlan = getPlanByTier(plans, entitlement?.planTier || 'trial');
+  const announcementText = ar ? platformSettings?.announcementAr?.trim() : platformSettings?.announcementEn?.trim();
+  const openTicketsCount = supportRequests.filter((r) => r.status === 'open' || r.status === 'in_review').length;
 
   const openNewListingModal = () => {
     setEditingProperty(null);
@@ -431,19 +529,49 @@ function WorkspaceApp() {
             />
           </div>
           {showSyp && (
-            <div className="flex items-center gap-2 bg-surface-muted border border-line rounded-md px-2.5 py-1.5">
-              <span className="text-[11px] font-mono text-subtle whitespace-nowrap" dir="ltr">1 USD =</span>
-              <input
-                type="number"
-                min={1}
-                dir="ltr"
-                value={sypRate}
-                onChange={(e) => setSypRate(Math.max(1, Number(e.target.value) || 1))}
-                className="w-full px-1.5 py-0.5 text-xs font-mono bg-surface border border-line rounded focus:border-brand focus:outline-none text-start tabular-nums"
-              />
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-2 bg-surface-muted border border-line rounded-md px-2.5 py-1.5">
+                <span className="text-[11px] font-mono text-subtle whitespace-nowrap" dir="ltr">1 USD =</span>
+                <input
+                  type="number"
+                  min={1}
+                  dir="ltr"
+                  value={sypRate}
+                  onChange={(e) => setSypRate(Math.max(1, Number(e.target.value) || 1))}
+                  className="w-full px-1.5 py-0.5 text-xs font-mono bg-surface border border-line rounded focus:border-brand focus:outline-none text-start tabular-nums"
+                />
+              </div>
+              {platformSettings?.defaultSypRate && platformSettings.defaultSypRate !== sypRate && (
+                <button
+                  type="button"
+                  onClick={() => setSypRate(platformSettings.defaultSypRate!)}
+                  className="text-[10px] text-brand hover:underline cursor-pointer"
+                >
+                  {ar
+                    ? `استعادة سعر المنصة (${platformSettings.defaultSypRate.toLocaleString()})`
+                    : `Reset to platform rate (${platformSettings.defaultSypRate.toLocaleString()})`}
+                </button>
+              )}
             </div>
           )}
         </div>
+
+        {/* Contact Admin Sidebar Button */}
+        <button
+          type="button"
+          onClick={() => openContactAdmin({ type: 'support' })}
+          className="w-full h-9 px-3 rounded-md bg-brand-surface hover:bg-brand/15 border border-brand/20 text-on-brand-surface text-xs font-semibold flex items-center justify-between gap-2 transition-colors cursor-pointer"
+        >
+          <span className="inline-flex items-center gap-2 truncate">
+            <Headphones className="w-3.5 h-3.5 text-brand shrink-0" />
+            <span className="truncate">{ar ? 'تواصل مع الإدارة' : 'Contact Admin'}</span>
+          </span>
+          {openTicketsCount > 0 && (
+            <span className="font-mono text-[10px] tabular-nums bg-surface px-1.5 py-0.5 rounded border border-brand/20">
+              {openTicketsCount}
+            </span>
+          )}
+        </button>
 
         <div className="flex items-center justify-between pt-2 border-t border-line">
           <button
@@ -474,8 +602,8 @@ function WorkspaceApp() {
 
       {/* Mobile Drawer */}
       {mobileNavOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden flex bg-ink/45">
-          <div className="w-[264px] max-w-[85vw] bg-surface h-full border-e border-line">
+        <div className="fixed inset-0 z-50 lg:hidden flex bg-ink/45 animate-backdrop-in">
+          <div className="w-[264px] max-w-[85vw] bg-surface h-full border-e border-line animate-view-in">
             {sidebarContent}
           </div>
           <div className="flex-1" onClick={() => setMobileNavOpen(false)} aria-hidden="true" />
@@ -526,6 +654,24 @@ function WorkspaceApp() {
 
         {/* Main Scrollable Viewport */}
         <main className="flex-1 p-4 lg:p-8 max-w-[1440px] w-full mx-auto space-y-6">
+          {/* Optional Admin Platform Announcement Banner */}
+          {announcementText && !announcementDismissed && (
+            <div className="px-4 py-3 rounded-lg bg-brand-surface border border-brand/25 text-xs text-on-brand-surface flex items-center justify-between gap-3 animate-view-in">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <Megaphone className="w-4 h-4 text-brand shrink-0" />
+                <span className="font-medium leading-relaxed">{announcementText}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAnnouncementDismissed(true)}
+                className="p-1 text-on-brand-surface/70 hover:text-on-brand-surface rounded cursor-pointer shrink-0"
+                aria-label={ar ? 'إخفاء الإعلان' : 'Dismiss announcement'}
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+
           {loadError && (
             <div className="p-4 rounded-lg bg-danger-surface border border-danger/25 text-xs text-on-danger-surface flex items-center justify-between gap-4">
               <span className="break-words">{loadError}</span>
@@ -539,16 +685,66 @@ function WorkspaceApp() {
           )}
 
           {(activeView === 'market' || activeView === 'my-office') && (
-            <>
+            <div className="space-y-6 animate-view-in">
+              {/* Architectural Market Hero Banner (Market Feed only) */}
+              {activeView === 'market' && (
+                <section className="relative rounded-xl overflow-hidden border border-line bg-ink min-h-[188px] flex items-end">
+                  <img
+                    src={MEDIA.marketHeroArbin}
+                    alt={ar ? 'السوق العقاري المشترك — عربين ريف دمشق' : 'Collaborative Real Estate Market — Arbin, Rif Dimashq'}
+                    referrerPolicy="no-referrer"
+                    className="absolute inset-0 w-full h-full object-cover opacity-70"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-ink/88 via-ink/45 to-ink/15" />
+                  <div className="relative z-10 w-full p-5 sm:p-6 flex flex-wrap items-end justify-between gap-4">
+                    <div className="space-y-1.5 max-w-2xl">
+                      <div className="text-[11px] font-semibold tracking-wide text-white/80">
+                        {ar ? 'شبكة مكاتب عربين · ريف دمشق' : 'Arbin Office Network · Rif Dimashq'}
+                      </div>
+                      <h2 className="text-xl sm:text-2xl font-bold text-white leading-tight">
+                        {ar
+                          ? 'السوق العقاري المشترك بين المكاتب الموثقة'
+                          : 'Verified Multi-Office Property Market'}
+                      </h2>
+                      <p className="text-xs sm:text-sm text-white/85 leading-relaxed">
+                        {ar
+                          ? `باقتك الحالية (${currentPlan.nameAr}) تتيح استعراض حتى ${effectiveVisibleLimit} عرض شريك. كل عرض مقفل ومرتبط باسم المكتب المنشئ.`
+                          : `Your ${currentPlan.nameEn} plan displays up to ${effectiveVisibleLimit} partner listings. Every property stays permanently locked to its originating office.`}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => openContactAdmin({ type: 'plan_upgrade', targetTier: entitlement?.planTier === 'enterprise' ? 'enterprise' : 'pro' })}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-white/15 hover:bg-white/25 backdrop-blur-sm border border-white/25 text-white text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
+                      >
+                        <Headphones className="w-3.5 h-3.5" />
+                        {ar ? 'تواصل مع الإدارة' : 'Contact Admin'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={openNewListingModal}
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-brand hover:bg-brand-hover text-on-brand text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
+                      >
+                        <Plus className="w-4 h-4" />
+                        {ar ? 'نشر عقار جديد' : 'Publish Listing'}
+                      </button>
+                    </div>
+                  </div>
+                </section>
+              )}
+
               {/* Compact KPI Summary Strip */}
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                 <div className="bg-surface border border-line rounded-lg px-4 py-3.5 flex flex-col gap-1">
                   <div className="flex items-center justify-between gap-2 text-xs text-subtle">
-                    <span className="truncate">{ar ? 'عروض السوق المتاحة' : 'Network Listings'}</span>
+                    <span className="truncate">{ar ? 'عروض السوق الظاهرة / المتاحة' : 'Visible / Market Feed'}</span>
                     <Building2 className="w-4 h-4 text-subtle shrink-0" />
                   </div>
-                  <div className="font-mono text-2xl font-bold text-ink tabular-nums mt-0.5">
-                    {networkProperties.length}
+                  <div className="font-mono text-2xl font-bold text-ink tabular-nums mt-0.5" dir="ltr">
+                    {activeView === 'market'
+                      ? `${marketCapResult.partnerShown} / ${Math.max(marketCapResult.partnerShown, totalPartnerInNetwork)}`
+                      : networkProperties.length}
                   </div>
                 </div>
                 <div className="bg-surface border border-line rounded-lg px-4 py-3.5 flex flex-col gap-1">
@@ -571,11 +767,14 @@ function WorkspaceApp() {
                 </div>
                 <div className="bg-surface border border-line rounded-lg px-4 py-3.5 flex flex-col gap-1">
                   <div className="flex items-center justify-between gap-2 text-xs text-subtle">
-                    <span className="truncate">{ar ? 'منطقة الإطلاق النشطة' : 'Active Launch Zone'}</span>
-                    <MapPin className="w-4 h-4 text-brand shrink-0" />
+                    <span className="truncate">{ar ? 'الباقة وحد العرض' : 'Plan & Feed Cap'}</span>
+                    <CreditCard className="w-4 h-4 text-brand shrink-0" />
                   </div>
                   <div className="text-base font-bold text-ink mt-1.5 truncate">
-                    {ar ? 'عربين — ريف دمشق' : 'Arbin · Rif Dimashq'}
+                    {ar ? currentPlan.nameAr : currentPlan.nameEn}
+                    <span className="font-mono text-xs font-medium text-subtle ms-1.5 tabular-nums" dir="ltr">
+                      ({effectiveVisibleLimit})
+                    </span>
                   </div>
                 </div>
               </div>
@@ -782,23 +981,30 @@ function WorkspaceApp() {
                   ))}
                 </div>
               ) : displayProperties.length === 0 ? (
-                <div className="bg-surface border border-line rounded-lg p-12 text-center space-y-3">
-                  <Building2 className="w-8 h-8 text-subtle mx-auto" />
-                  <h3 className="text-base font-bold text-ink">
-                    {activeView === 'my-office'
-                      ? ar
-                        ? 'لم يضف مكتبك أي عقار بعد'
-                        : 'Your office has not published any listings yet'
-                      : ar
-                        ? 'لا توجد عقارات مطابقة لخيارات البحث الحالية'
-                        : 'No listings match the current filters'}
-                  </h3>
-                  <p className="text-sm text-subtle max-w-md mx-auto">
-                    {ar
-                      ? 'ابدأ بإضافة أول عقار سكني أو تجاري أو أرض ليظهر فوراً في شبكة مكاتب عربين مرتبطاً ومقفلاً باسم مكتبك.'
-                      : 'Add your first residential, commercial, or land property to share it across the Arbin office network locked to your office.'}
-                  </p>
-                  <div className="pt-2 flex items-center justify-center gap-3">
+                <div className="bg-surface border border-line rounded-xl p-10 text-center space-y-4">
+                  <img
+                    src={MEDIA.emptyCourtyard}
+                    alt={ar ? 'لا توجد عقارات مطابقة' : 'No matching listings'}
+                    referrerPolicy="no-referrer"
+                    className="w-56 h-36 object-cover rounded-lg border border-line mx-auto opacity-90"
+                  />
+                  <div className="space-y-1.5">
+                    <h3 className="text-base font-bold text-ink">
+                      {activeView === 'my-office'
+                        ? ar
+                          ? 'لم يضف مكتبك أي عقار بعد'
+                          : 'Your office has not published any listings yet'
+                        : ar
+                          ? 'لا توجد عقارات مطابقة لخيارات البحث الحالية'
+                          : 'No listings match the current filters'}
+                    </h3>
+                    <p className="text-sm text-subtle max-w-md mx-auto">
+                      {ar
+                        ? 'ابدأ بإضافة أول عقار سكني أو تجاري أو أرض ليظهر فوراً في شبكة مكاتب عربين مرتبطاً ومقفلاً باسم مكتبك.'
+                        : 'Add your first residential, commercial, or land property to share it across the Arbin office network locked to your office.'}
+                    </p>
+                  </div>
+                  <div className="pt-1 flex flex-wrap items-center justify-center gap-3">
                     <button
                       onClick={openNewListingModal}
                       className="inline-flex items-center gap-2 px-5 py-2.5 bg-brand hover:bg-brand-hover text-on-brand text-sm font-semibold rounded-md cursor-pointer"
@@ -860,8 +1066,22 @@ function WorkspaceApp() {
                               <td className="px-4 py-2.5 font-mono text-xs text-subtle whitespace-nowrap" dir="ltr">
                                 {prop.refCode}
                               </td>
-                              <td className="px-4 py-2.5 font-medium text-ink max-w-[260px] truncate">
-                                {prop.title}
+                              <td className="px-4 py-2.5 font-medium text-ink max-w-[260px]">
+                                <div className="truncate">{prop.title}</div>
+                                {isOwnProp && prop.moderationStatus && prop.moderationStatus !== 'approved' && (
+                                  <div
+                                    className={`mt-0.5 inline-flex items-center gap-1 text-[10px] font-semibold ${
+                                      prop.moderationStatus === 'hidden' ? 'text-danger' : 'text-lock'
+                                    }`}
+                                  >
+                                    {prop.moderationStatus === 'hidden' ? (
+                                      <EyeOff className="w-3 h-3 shrink-0" />
+                                    ) : (
+                                      <AlertTriangle className="w-3 h-3 shrink-0" />
+                                    )}
+                                    <span>{MODERATION_LABELS[prop.moderationStatus][lang]}</span>
+                                  </div>
+                                )}
                               </td>
                               <td className="px-4 py-2.5 text-xs text-muted whitespace-nowrap">
                                 {CATEGORY_LABELS[prop.category][lang]} · {TRANSACTION_LABELS[prop.transactionType][lang]}
@@ -929,20 +1149,79 @@ function WorkspaceApp() {
                   </div>
                 </div>
               )}
-            </>
+              {/* Plan Visibility Cap Upgrade Banner */}
+              {activeView === 'market' && marketCapResult.lockedCount > 0 && (
+                <div className="bg-surface border border-brand/30 rounded-xl p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4 animate-view-in">
+                  <div className="flex items-start gap-3.5 min-w-0 max-w-2xl">
+                    <div className="w-10 h-10 rounded-lg bg-lock-surface border border-lock/25 text-lock flex items-center justify-center shrink-0">
+                      <Lock className="w-5 h-5" />
+                    </div>
+                    <div className="space-y-1">
+                      <div className="text-sm font-bold text-ink">
+                        {ar
+                          ? `يتم عرض ${marketCapResult.partnerShown} من أصل ${marketCapResult.partnerTotal} عرض شريك مطابق (${marketCapResult.lockedCount} عرض إضافي مقفل)`
+                          : `Showing ${marketCapResult.partnerShown} of ${marketCapResult.partnerTotal} matching partner listings (${marketCapResult.lockedCount} more locked)`}
+                      </div>
+                      <p className="text-xs text-muted leading-relaxed">
+                        {ar
+                          ? `وصلت إلى الحد الأقصى للعرض في باقة ${currentPlan.nameAr} (${effectiveVisibleLimit} عرض شريك). قم بترقية الباقة عبر الإدارة لفتح بقية عروض الشبكة فوراً.`
+                          : `You reached the visible partner limit for the ${currentPlan.nameEn} plan (${effectiveVisibleLimit} listings). Request an upgrade from Admin to view the rest.`}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                    {platformSettings?.adminWhatsapp && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const url = buildAdminWhatsappUrl(
+                            platformSettings.adminWhatsapp!,
+                            office,
+                            ar ? 'طلب ترقية الباقة' : 'Plan Upgrade Request',
+                            ar
+                              ? `أرغب في فتح باقي العروض (${marketCapResult.lockedCount} عرض إضافي مقفل حالياً).`
+                              : `I would like to unlock the remaining ${marketCapResult.lockedCount} partner listings.`,
+                            lang,
+                          );
+                          if (url) openExternalSafe(url);
+                        }}
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md bg-whatsapp hover:bg-whatsapp-hover text-on-whatsapp text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
+                      >
+                        <MessageCircle className="w-3.5 h-3.5" />
+                        {ar ? 'واتساب الإدارة' : 'WhatsApp Admin'}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        openContactAdmin({
+                          type: 'plan_upgrade',
+                          targetTier: entitlement?.planTier === 'enterprise' ? 'enterprise' : 'pro',
+                        })
+                      }
+                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-brand hover:bg-brand-hover text-on-brand text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
+                    >
+                      <span>{ar ? 'طلب ترقية الباقة' : 'Request Upgrade'}</span>
+                      <ArrowUpRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
           )}
 
           {activeView === 'zones' && (
             <ZoneExplorerView
               lang={lang}
               regions={regions}
-              properties={networkProperties}
+              properties={networkProperties.filter((p) => p.moderationStatus !== 'hidden' || p.ownerUid === office.ownerUid)}
               entitlement={entitlement}
               onSelectProperty={setSelectedProperty}
               onFilterByRegion={(regionId) => {
                 setFilters((prev) => ({ ...prev, regionId }));
                 setActiveView('market');
               }}
+              onContactAdmin={openContactAdmin}
             />
           )}
 
@@ -951,7 +1230,7 @@ function WorkspaceApp() {
               lang={lang}
               offices={offices}
               currentOffice={office}
-              networkProperties={networkProperties}
+              networkProperties={networkProperties.filter((p) => p.moderationStatus !== 'hidden' || p.ownerUid === office.ownerUid)}
               regions={regions}
               onOfficeUpdated={(next) => setOffice(next)}
               onNotify={notify}
@@ -963,8 +1242,11 @@ function WorkspaceApp() {
               lang={lang}
               office={office}
               entitlement={entitlement}
+              plans={plans}
               regions={regions}
               ownListingCount={myProperties.length}
+              visiblePartnerCount={totalPartnerInNetwork}
+              onContactAdmin={openContactAdmin}
             />
           )}
 
@@ -989,6 +1271,10 @@ function WorkspaceApp() {
         }}
         onChangeStatus={handleChangeStatus}
         onDelete={handleDeleteProperty}
+        onContactAdmin={(ctx) => {
+          setSelectedProperty(null);
+          openContactAdmin(ctx);
+        }}
       />
 
       <PropertyFormModal
@@ -1002,9 +1288,27 @@ function WorkspaceApp() {
         onSave={handleSaveProperty}
       />
 
+      <ContactAdminModal
+        open={contactOpen}
+        onClose={() => setContactOpen(false)}
+        lang={lang}
+        office={office}
+        plans={plans}
+        regions={regions}
+        settings={platformSettings}
+        context={contactContext}
+        requests={supportRequests}
+        loadingRequests={loadingRequests}
+        onRequestCreated={(req) => {
+          setSupportRequests((prev) => [req, ...prev]);
+          notify(ar ? 'تم إرسال طلبك إلى إدارة المنصة.' : 'Request submitted to Admin.');
+        }}
+        onRefreshRequests={() => refreshSupportRequests(office.ownerUid)}
+      />
+
       {/* Non-blocking Toast */}
       {toast && (
-        <div className="fixed bottom-5 start-1/2 -translate-x-1/2 rtl:translate-x-1/2 z-50 px-4 py-2.5 bg-ink text-white text-xs font-medium rounded-md shadow-lg">
+        <div className="fixed bottom-5 start-1/2 -translate-x-1/2 rtl:translate-x-1/2 z-50 px-4 py-2.5 bg-ink text-white text-xs font-medium rounded-md shadow-lg animate-toast-in">
           {toast}
         </div>
       )}

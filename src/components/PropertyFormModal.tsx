@@ -263,9 +263,9 @@ export function PropertyFormModal({
   const categoryFeatures = FEATURE_BY_CATEGORY[category];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 backdrop-blur-[2px] p-4 animate-backdrop-in">
       <div className="absolute inset-0" onClick={onClose} aria-hidden="true" />
-      <div className="relative z-10 w-full max-w-3xl max-h-[92vh] bg-surface rounded-lg border border-line flex flex-col overflow-hidden">
+      <div className="relative z-10 w-full max-w-3xl max-h-[92vh] bg-surface rounded-xl border border-line shadow-xl flex flex-col overflow-hidden animate-modal-in">
         <div className="px-6 py-4 border-b border-line flex items-center justify-between">
           <div>
             <h2 className="text-lg font-bold text-ink">

@@ -84,7 +84,7 @@
     },
     "Property": {
       "title": "Property",
-      "description": "Real estate listing permanently linked and locked to its creating office.",
+      "description": "Real estate listing permanently linked and locked to its creating office, with admin-only moderation fields.",
       "type": "object",
       "properties": {
         "refCode": { "type": "string", "minLength": 4, "maxLength": 32 },
@@ -116,6 +116,8 @@
         "addressText": { "type": "string", "maxLength": 280 },
         "coordinates": { "type": "object" },
         "images": { "type": "array" },
+        "moderationStatus": { "type": "string", "enum": ["approved", "flagged", "hidden"] },
+        "moderationNote": { "type": "string", "maxLength": 500 },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
@@ -147,13 +149,15 @@
     },
     "Entitlement": {
       "title": "SubscriptionEntitlement",
-      "description": "Admin-controlled subscription tier, listing limit, and region access lock for an office.",
+      "description": "Admin-controlled subscription tier, listing limit, visibility cap override, custom price override, and region access lock for an office.",
       "type": "object",
       "properties": {
         "officeId": { "type": "string", "minLength": 1, "maxLength": 128 },
         "planTier": { "type": "string", "enum": ["trial", "basic", "pro", "enterprise"] },
         "status": { "type": "string", "enum": ["active", "suspended", "expired"] },
         "maxListings": { "type": "number" },
+        "maxVisibleListings": { "type": "number" },
+        "customMonthlyPriceUsd": { "type": "number" },
         "allowedRegionIds": { "type": "array" },
         "externalMapLinksEnabled": { "type": "boolean" },
         "expiresAt": { "type": "string", "maxLength": 40 },
@@ -167,6 +171,95 @@
         "maxListings",
         "allowedRegionIds",
         "externalMapLinksEnabled",
+        "updatedAt"
+      ]
+    },
+    "Plan": {
+      "title": "Plan",
+      "description": "Admin-managed subscription tier definition including pricing, quotas, visible listing caps, and localized feature lists.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "enum": ["trial", "basic", "pro", "enterprise"] },
+        "nameAr": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "nameEn": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "monthlyPriceUsd": { "type": "number" },
+        "yearlyPriceUsd": { "type": "number" },
+        "maxListings": { "type": "number" },
+        "maxVisibleMarketListings": { "type": "number" },
+        "allowedRegionIds": { "type": "array" },
+        "featuresAr": { "type": "array" },
+        "featuresEn": { "type": "array" },
+        "active": { "type": "boolean" },
+        "sortOrder": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "nameAr",
+        "nameEn",
+        "monthlyPriceUsd",
+        "yearlyPriceUsd",
+        "maxListings",
+        "maxVisibleMarketListings",
+        "allowedRegionIds",
+        "featuresAr",
+        "featuresEn",
+        "active",
+        "sortOrder",
+        "updatedAt"
+      ]
+    },
+    "PlatformSettings": {
+      "title": "PlatformSettings",
+      "description": "Global platform contact channels, support hours, announcements, and default SYP conversion rate managed by Admin.",
+      "type": "object",
+      "properties": {
+        "adminWhatsapp": { "type": "string", "maxLength": 20 },
+        "supportEmail": { "type": "string", "maxLength": 160 },
+        "supportHoursAr": { "type": "string", "maxLength": 120 },
+        "supportHoursEn": { "type": "string", "maxLength": 120 },
+        "announcementAr": { "type": "string", "maxLength": 400 },
+        "announcementEn": { "type": "string", "maxLength": 400 },
+        "defaultSypRate": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["updatedAt"]
+    },
+    "SupportRequest": {
+      "title": "SupportRequest",
+      "description": "Office-submitted requests for plan upgrades, region unlocks, duplicate listing reports, or general support.",
+      "type": "object",
+      "properties": {
+        "officeId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "officeName": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "officeHandle": { "type": "string", "minLength": 13, "maxLength": 44 },
+        "officeWhatsapp": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "type": {
+          "type": "string",
+          "enum": ["plan_upgrade", "region_unlock", "duplicate_report", "support"]
+        },
+        "targetTier": { "type": "string", "enum": ["trial", "basic", "pro", "enterprise"] },
+        "targetRegionId": { "type": "string", "maxLength": 40 },
+        "propertyId": { "type": "string", "maxLength": 128 },
+        "duplicatePropertyId": { "type": "string", "maxLength": 128 },
+        "message": { "type": "string", "minLength": 5, "maxLength": 1500 },
+        "status": {
+          "type": "string",
+          "enum": ["open", "in_review", "resolved", "rejected"]
+        },
+        "adminReply": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "officeId",
+        "officeName",
+        "officeHandle",
+        "officeWhatsapp",
+        "type",
+        "message",
+        "status",
+        "createdAt",
         "updatedAt"
       ]
     },
@@ -203,7 +296,7 @@
   "firestore": {
     "/admins/{uid}": {
       "schema": { "$ref": "#/entities/AdminUser" },
-      "description": "Platform admins authorized to manage entitlements, regions, and office verification."
+      "description": "Platform admins authorized to manage entitlements, plans, settings, support requests, regions, and office verification."
     },
     "/offices/{officeId}": {
       "schema": { "$ref": "#/entities/Office" },
@@ -219,11 +312,23 @@
     },
     "/properties/{propertyId}": {
       "schema": { "$ref": "#/entities/Property" },
-      "description": "Collaborative real estate listings locked to their originating office."
+      "description": "Collaborative real estate listings locked to their originating office, with admin-controlled moderation status."
     },
     "/entitlements/{officeId}": {
       "schema": { "$ref": "#/entities/Entitlement" },
-      "description": "Admin-managed subscription plans and allowed regions per office."
+      "description": "Admin-managed subscription plans, visibility cap overrides, custom pricing, and allowed regions per office."
+    },
+    "/plans/{tier}": {
+      "schema": { "$ref": "#/entities/Plan" },
+      "description": "Admin-controlled plan catalog with pricing and visible market listing limits."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/PlatformSettings" },
+      "description": "Global platform settings document (/settings/platform) holding admin WhatsApp, support info, announcements, and default SYP rate."
+    },
+    "/supportRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/SupportRequest" },
+      "description": "Office-to-admin tickets for plan upgrades, region unlocks, duplicate reports, and support."
     },
     "/regions/{regionId}": {
       "schema": { "$ref": "#/entities/Region" },

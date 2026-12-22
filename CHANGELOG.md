@@ -2,6 +2,19 @@
 
 All notable updates follow [Semantic Versioning](https://semver.org/). Each release updates both `package.json`, `src/lib/changelog.ts`, and this file.
 
+## [0.3.0] - 2026-12-22
+
+### Added
+- **Admin-Controlled Plan Pricing & Visibility Caps**: Dynamic `/plans/{tier}` loading with Monthly/Yearly toggle, per-office custom price/cap overrides (`customMonthlyPriceUsd`, `maxVisibleListings`), and safe fallback defaults.
+- **Market Feed Visibility Limiter**: Caps visible partner listings based on active plan entitlement, displaying an `X / Y` counter and inline Upgrade Plan banner with Contact Admin and WhatsApp Admin actions.
+- **Contact Admin Modal & Ticket History**: Unified modal supporting persisted `/supportRequests` (`plan_upgrade`, `region_unlock`, `duplicate_report`, `support`), live request history with admin replies, and direct WhatsApp Admin deep link from `/settings/platform`.
+- **Listing Moderation & Duplicate Reporting**: Owner-only flagged/hidden moderation banners with admin notes, automatic hiding of `hidden` listings from partner feeds, and **Report Duplicate** buttons on partner property drawers.
+- **Platform Announcements & Default SYP Rate**: Optional dismissible announcement bar and remote default SYP exchange rate sync.
+- **Expanded Imagery**: New architectural photography for the Market Feed hero banner, Damascus/Rif Dimashq expansion banner, and calm courtyard empty states.
+
+### Changed
+- **Crisp UI Animations**: Added lightweight compositor-only CSS transitions for view switching, RTL/LTR drawer sliding, modals, card hover lift, progress meters, and toast feedback respecting `prefers-reduced-motion`.
+
 ## [0.2.0] - 2026-12-22
 
 ### Changed

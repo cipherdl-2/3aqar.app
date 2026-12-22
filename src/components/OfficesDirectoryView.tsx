@@ -83,7 +83,7 @@ export function OfficesDirectoryView({
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 animate-view-in">
       {/* Editable Current Office Panel */}
       {editingSelf && (
         <form

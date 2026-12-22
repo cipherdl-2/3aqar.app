@@ -1,7 +1,8 @@
 import React from 'react';
-import { ArrowUpRight, ExternalLink, Lock, LockOpen, MapPin } from 'lucide-react';
-import { Entitlement, Language, Property, RegionItem } from '../types';
+import { ArrowUpRight, ExternalLink, Headphones, Lock, LockOpen, MapPin } from 'lucide-react';
+import { ContactAdminContext, Entitlement, Language, Property, RegionItem } from '../types';
 import { CATEGORY_LABELS, PLAN_LABELS } from '../lib/i18n';
+import { MEDIA } from '../lib/media';
 import { buildExternalMapSearchUrl, formatUsd, isRegionAllowed, openExternalSafe } from '../lib/utils';
 
 interface ZoneExplorerViewProps {
@@ -11,6 +12,7 @@ interface ZoneExplorerViewProps {
   entitlement: Entitlement | null;
   onSelectProperty: (property: Property) => void;
   onFilterByRegion: (regionId: string) => void;
+  onContactAdmin: (context: ContactAdminContext) => void;
 }
 
 function buildRegionOsmUrl(region: RegionItem): string {
@@ -25,6 +27,7 @@ export function ZoneExplorerView({
   entitlement,
   onSelectProperty,
   onFilterByRegion,
+  onContactAdmin,
 }: ZoneExplorerViewProps) {
   const ar = lang === 'ar';
   const townRegions = regions.filter((r) => r.level === 'town' || r.id === 'damascus');
@@ -32,22 +35,41 @@ export function ZoneExplorerView({
   const lockedRegions = townRegions.filter((r) => !isRegionAllowed(r, entitlement));
 
   return (
-    <div className="space-y-6">
-      {/* Header Summary Card */}
-      <div className="bg-surface border border-line rounded-lg p-5 flex flex-wrap items-center justify-between gap-4">
-        <div className="space-y-1">
-          <h2 className="text-lg font-bold text-ink">
-            {ar ? 'مناطق الإطلاق والتوسع' : 'Launch & Expansion Zones'}
-          </h2>
-          <p className="text-sm text-muted">
-            {ar
-              ? 'ينطلق النظام حالياً في عربين (ريف دمشق). المناطق الأخرى مرتبطة بباقات الاشتراك ويمكن فتحها عن بُعد عبر تطبيق الإدارة.'
-              : 'Currently active in Arbin (Rif Dimashq). Additional towns are linked to subscription plans and unlocked remotely via the Admin app.'}
-          </p>
-        </div>
-        <div className="px-3 py-1.5 rounded-md bg-brand-surface border border-brand/20 text-xs font-medium text-on-brand-surface whitespace-nowrap shrink-0">
-          {ar ? 'الباقة النشطة: ' : 'Active tier: '}
-          {entitlement ? PLAN_LABELS[entitlement.planTier][lang] : PLAN_LABELS.trial[lang]}
+    <div className="space-y-6 animate-view-in">
+      {/* Editorial Expansion Banner */}
+      <div className="relative rounded-xl overflow-hidden border border-line bg-ink min-h-[168px] flex items-end">
+        <img
+          src={MEDIA.zoneDamascusHorizon}
+          alt={ar ? 'ريف دمشق ودمشق' : 'Rif Dimashq and Damascus skyline'}
+          referrerPolicy="no-referrer"
+          className="absolute inset-0 w-full h-full object-cover opacity-55"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-ink/85 via-ink/45 to-ink/15" />
+        <div className="relative z-10 w-full p-6 flex flex-wrap items-end justify-between gap-4">
+          <div className="space-y-1.5 max-w-2xl">
+            <h2 className="text-xl font-bold text-white">
+              {ar ? 'مناطق الإطلاق والتوسع' : 'Launch & Expansion Zones'}
+            </h2>
+            <p className="text-sm text-white/85 leading-relaxed">
+              {ar
+                ? 'ينطلق النظام حالياً في عربين (ريف دمشق). المناطق الأخرى مرتبطة بباقات الاشتراك ويمكن فتحها عن بُعد عبر إدارة المنصة.'
+                : 'Currently active in Arbin (Rif Dimashq). Additional towns are linked to subscription plans and unlocked remotely via platform administration.'}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <span className="px-3 py-1.5 rounded-md bg-white/15 backdrop-blur-sm border border-white/25 text-xs font-semibold text-white whitespace-nowrap">
+              {ar ? 'الباقة النشطة: ' : 'Active tier: '}
+              {entitlement ? PLAN_LABELS[entitlement.planTier][lang] : PLAN_LABELS.trial[lang]}
+            </span>
+            <button
+              type="button"
+              onClick={() => onContactAdmin({ type: 'region_unlock' })}
+              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-surface hover:bg-surface-muted text-ink text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
+            >
+              <Headphones className="w-3.5 h-3.5 text-brand" />
+              {ar ? 'طلب فتح منطقة' : 'Request Zone Unlock'}
+            </button>
+          </div>
         </div>
       </div>
 
@@ -59,13 +81,16 @@ export function ZoneExplorerView({
         return (
           <section
             key={region.id}
-            className="bg-surface border border-brand/40 rounded-lg p-6 space-y-5"
+            className="bg-surface border border-brand/35 rounded-xl overflow-hidden"
           >
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div className="flex items-start gap-3 min-w-0">
-                <div className="w-10 h-10 rounded-md bg-brand-surface text-brand flex items-center justify-center shrink-0">
-                  <MapPin className="w-5 h-5" />
-                </div>
+            <div className="p-6 flex flex-wrap items-center justify-between gap-4 border-b border-line">
+              <div className="flex items-center gap-4 min-w-0">
+                <img
+                  src={MEDIA.marketHeroArbin}
+                  alt={ar ? region.nameAr : region.nameEn}
+                  referrerPolicy="no-referrer"
+                  className="hidden sm:block w-24 h-16 rounded-lg object-cover border border-line shrink-0"
+                />
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="text-lg font-bold text-ink">
@@ -86,6 +111,7 @@ export function ZoneExplorerView({
 
               <div className="flex flex-wrap items-center gap-2.5 shrink-0">
                 <button
+                  type="button"
                   onClick={() => openExternalSafe(buildRegionOsmUrl(region))}
                   className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-ink bg-surface border border-line hover:bg-surface-muted rounded-md transition-colors whitespace-nowrap cursor-pointer"
                 >
@@ -93,6 +119,7 @@ export function ZoneExplorerView({
                   {ar ? 'فتح على OpenStreetMap' : 'OpenStreetMap'}
                 </button>
                 <button
+                  type="button"
                   onClick={() => onFilterByRegion(region.id)}
                   className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-on-brand bg-brand hover:bg-brand-hover rounded-md transition-colors whitespace-nowrap cursor-pointer"
                 >
@@ -102,50 +129,53 @@ export function ZoneExplorerView({
               </div>
             </div>
 
-            {samples.length > 0 ? (
-              <div className="space-y-2.5">
-                <div className="text-xs font-semibold text-subtle">
-                  {ar ? 'أحدث العقارات المنشورة في المنطقة' : 'Recent Listings in This Zone'}
-                </div>
-                <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                  {samples.map((p) => (
-                    <div
-                      key={p.id}
-                      onClick={() => onSelectProperty(p)}
-                      className="bg-canvas border border-line hover:border-brand rounded-md p-4 flex flex-col gap-2 cursor-pointer transition-colors"
-                    >
-                      <div className="flex items-center justify-between gap-2 text-[11px] text-subtle">
-                        <span className="font-mono tabular-nums" dir="ltr">{p.refCode}</span>
-                        <span>{CATEGORY_LABELS[p.category][lang]}</span>
+            <div className="p-6">
+              {samples.length > 0 ? (
+                <div className="space-y-2.5">
+                  <div className="text-xs font-semibold text-subtle">
+                    {ar ? 'أحدث العقارات المنشورة في المنطقة' : 'Recent Listings in This Zone'}
+                  </div>
+                  <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                    {samples.map((p) => (
+                      <div
+                        key={p.id}
+                        onClick={() => onSelectProperty(p)}
+                        className="card-lift bg-canvas border border-line hover:border-brand rounded-md p-4 flex flex-col gap-2 cursor-pointer"
+                      >
+                        <div className="flex items-center justify-between gap-2 text-[11px] text-subtle">
+                          <span className="font-mono tabular-nums" dir="ltr">{p.refCode}</span>
+                          <span>{CATEGORY_LABELS[p.category][lang]}</span>
+                        </div>
+                        <div className="text-sm font-semibold text-ink truncate">{p.zoneLabel}</div>
+                        <div className="text-xs text-muted truncate">{p.title}</div>
+                        <div className="mt-auto pt-2 border-t border-line flex items-center justify-between gap-2">
+                          <span className="font-mono text-sm font-bold text-ink tabular-nums" dir="ltr">
+                            {formatUsd(p.priceUsd)}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openExternalSafe(buildExternalMapSearchUrl(p, regions));
+                            }}
+                            title={ar ? 'فتح على OpenStreetMap' : 'Open on OpenStreetMap'}
+                            className="p-1.5 text-subtle hover:text-brand rounded hover:bg-surface cursor-pointer"
+                          >
+                            <ExternalLink className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
                       </div>
-                      <div className="text-sm font-semibold text-ink truncate">{p.zoneLabel}</div>
-                      <div className="text-xs text-muted truncate">{p.title}</div>
-                      <div className="mt-auto pt-2 border-t border-line flex items-center justify-between gap-2">
-                        <span className="font-mono text-sm font-bold text-ink tabular-nums" dir="ltr">
-                          {formatUsd(p.priceUsd)}
-                        </span>
-                        <button
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            openExternalSafe(buildExternalMapSearchUrl(p, regions));
-                          }}
-                          title={ar ? 'فتح على OpenStreetMap' : 'Open on OpenStreetMap'}
-                          className="p-1.5 text-subtle hover:text-brand rounded hover:bg-surface cursor-pointer"
-                        >
-                          <ExternalLink className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </div>
-                  ))}
+                    ))}
+                  </div>
                 </div>
-              </div>
-            ) : (
-              <div className="bg-canvas border border-line rounded-md px-4 py-5 text-xs text-subtle">
-                {ar
-                  ? 'لا توجد عقارات منشورة في هذه المنطقة بعد.'
-                  : 'No listings published in this zone yet.'}
-              </div>
-            )}
+              ) : (
+                <div className="bg-canvas border border-line rounded-md px-4 py-5 text-xs text-subtle">
+                  {ar
+                    ? 'لا توجد عقارات منشورة في هذه المنطقة بعد.'
+                    : 'No listings published in this zone yet.'}
+                </div>
+              )}
+            </div>
           </section>
         );
       })}
@@ -160,7 +190,7 @@ export function ZoneExplorerView({
             {lockedRegions.map((region) => (
               <div
                 key={region.id}
-                className="bg-surface border border-line rounded-lg p-5 flex flex-col gap-3.5"
+                className="card-lift bg-surface border border-line rounded-lg p-5 flex flex-col gap-3.5"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
@@ -188,13 +218,29 @@ export function ZoneExplorerView({
                     : 'Zone details and listings remain gated until enabled by platform administration.'}
                 </p>
 
-                <button
-                  onClick={() => openExternalSafe(buildRegionOsmUrl(region))}
-                  className="mt-auto inline-flex items-center justify-center gap-1.5 w-full py-2 text-xs font-medium text-muted hover:text-brand border border-line hover:bg-canvas rounded-md transition-colors cursor-pointer"
-                >
-                  <ExternalLink className="w-3.5 h-3.5" />
-                  {ar ? 'استعراض المنطقة على OpenStreetMap' : 'Search on OpenStreetMap'}
-                </button>
+                <div className="mt-auto grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => openExternalSafe(buildRegionOsmUrl(region))}
+                    className="inline-flex items-center justify-center gap-1.5 py-2 text-xs font-medium text-muted hover:text-brand border border-line hover:bg-canvas rounded-md transition-colors cursor-pointer"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    {ar ? 'الخريطة' : 'Map'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onContactAdmin({
+                        type: 'region_unlock',
+                        targetRegionId: region.id,
+                      })
+                    }
+                    className="inline-flex items-center justify-center gap-1.5 py-2 text-xs font-semibold text-on-brand bg-brand hover:bg-brand-hover rounded-md transition-colors cursor-pointer"
+                  >
+                    <Headphones className="w-3.5 h-3.5" />
+                    {ar ? 'طلب تفعيل' : 'Request'}
+                  </button>
+                </div>
               </div>
             ))}
           </div>

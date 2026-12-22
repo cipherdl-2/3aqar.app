@@ -17,15 +17,21 @@ import {
   DeedType,
   Entitlement,
   Office,
+  PlanDefinition,
+  PlanTier,
+  PlatformSettings,
   Property,
   PropertyCategory,
   PropertyCoordinates,
   PropertyStatus,
   PropertyVisibility,
   RegionItem,
+  SupportRequest,
+  SupportRequestType,
   TransactionType,
 } from '../types';
 import { DEFAULT_REGIONS } from './regions';
+import { DEFAULT_PLANS } from './plans';
 import { generateRefCode, normalizeSlug, normalizeWhatsappPhone } from './utils';
 
 export async function fetchOffice(uid: string): Promise<Office | null> {
@@ -370,5 +376,102 @@ export async function deleteProperty(propertyId: string): Promise<void> {
     await deleteDoc(doc(db, 'properties', propertyId));
   } catch (error) {
     handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+export async function fetchPlans(): Promise<PlanDefinition[]> {
+  const path = 'plans';
+  try {
+    const q = query(collection(db, 'plans'), where('active', '==', true), limit(20));
+    const snap = await getDocs(q);
+    if (snap.empty) return DEFAULT_PLANS;
+    const remote = snap.docs.map((d) => d.data() as PlanDefinition);
+    remote.sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+    return remote;
+  } catch {
+    // Fall back cleanly if admin hasn't seeded plans yet
+    return DEFAULT_PLANS;
+  }
+}
+
+export async function fetchPlatformSettings(): Promise<PlatformSettings | null> {
+  const path = 'settings/platform';
+  try {
+    const snap = await getDoc(doc(db, 'settings', 'platform'));
+    if (!snap.exists()) return null;
+    return snap.data() as PlatformSettings;
+  } catch {
+    // Gracefully handle unseeded settings document
+    return null;
+  }
+}
+
+export async function fetchMySupportRequests(uid: string): Promise<SupportRequest[]> {
+  const path = 'supportRequests';
+  try {
+    const q = query(
+      collection(db, 'supportRequests'),
+      where('officeId', '==', uid),
+      limit(50),
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => ({
+      id: d.id,
+      ...(d.data() as Omit<SupportRequest, 'id'>),
+    }));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
+export interface CreateSupportRequestInput {
+  type: SupportRequestType;
+  targetTier?: PlanTier;
+  targetRegionId?: string;
+  propertyId?: string;
+  duplicatePropertyId?: string;
+  message: string;
+}
+
+export async function createSupportRequest(
+  office: Office,
+  input: CreateSupportRequestInput,
+): Promise<SupportRequest> {
+  const docRef = doc(collection(db, 'supportRequests'));
+  const payload: Record<string, unknown> = {
+    officeId: office.ownerUid,
+    officeName: office.officeName.trim().slice(0, 100),
+    officeHandle: office.handle,
+    officeWhatsapp: office.whatsappNumber.slice(0, 20),
+    type: input.type,
+    message: input.message.trim().slice(0, 1500),
+    status: 'open',
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+
+  if (input.targetTier) {
+    payload.targetTier = input.targetTier;
+  }
+  if (input.targetRegionId && input.targetRegionId.trim()) {
+    payload.targetRegionId = input.targetRegionId.trim().slice(0, 40);
+  }
+  if (input.propertyId && input.propertyId.trim()) {
+    payload.propertyId = input.propertyId.trim().slice(0, 128);
+  }
+  if (input.duplicatePropertyId && input.duplicatePropertyId.trim()) {
+    payload.duplicatePropertyId = input.duplicatePropertyId.trim().slice(0, 128);
+  }
+
+  try {
+    await setDoc(docRef, payload);
+    return {
+      id: docRef.id,
+      ...(payload as Omit<SupportRequest, 'id'>),
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, `supportRequests/${docRef.id}`);
   }
 }
