@@ -1,0 +1,496 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>إضافة عقار — عقاري عندك (3aqar.app)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'canvas': '#F8FAFC',
+        'on-canvas': '#0F172A',
+        'surface': '#FFFFFF',
+        'on-surface': '#0F172A',
+        'surface-muted': '#F1F5F9',
+        'on-surface-muted': '#475569',
+        'line': '#E2E8F0',
+        'ink': '#0F172A',
+        'muted': '#475569',
+        'subtle': '#64748B',
+        'brand': '#0F5C4D',
+        'on-brand': '#FFFFFF',
+        'brand-hover': '#0B463B',
+        'brand-surface': '#ECFDF5',
+        'on-brand-surface': '#065F46',
+        'whatsapp': '#15803D',
+        'on-whatsapp': '#FFFFFF',
+        'whatsapp-hover': '#166534',
+        'lock': '#B45309',
+        'on-lock': '#FFFFFF',
+        'lock-surface': '#FEF3C7',
+        'on-lock-surface': '#92400E',
+        'danger': '#DC2626',
+        'on-danger': '#FFFFFF',
+        'danger-surface': '#FEF2F2',
+        'on-danger-surface': '#991B1B',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '6px',
+        'lg': '8px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        'sidebar': '256px',
+        'header': '64px',
+      },
+      fontFamily: {
+        'headline': ['"Cairo"', 'sans-serif'],
+        'title': ['"IBM Plex Sans Arabic"', 'sans-serif'],
+        'body': ['"IBM Plex Sans Arabic"', 'sans-serif'],
+        'label': ['"IBM Plex Sans Arabic"', 'sans-serif'],
+        'mono': ['"IBM Plex Mono"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['24px', { lineHeight: '32px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', fontWeight: '700' }],
+        'headline-sm': ['18px', { lineHeight: '26px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '24px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+        'mono-lg': ['18px', { lineHeight: '24px', fontWeight: '700' }],
+        'mono-md': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-canvas text-ink font-body antialiased">
+
+  <div class="relative min-h-[1024px] flex bg-canvas" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Background App Shell (Market Feed context) -->
+    <aside class="hidden lg:flex lg:flex-col w-sidebar shrink-0 bg-surface border-e border-line min-h-[1024px]" aria-hidden="true" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="h-header px-lg border-b border-line flex items-center gap-sm shrink-0">
+        <div class="w-8 h-8 rounded-md bg-brand text-on-brand flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-[18px]">domain</span>
+        </div>
+        <div class="flex flex-col min-w-0">
+          <span class="font-headline text-title-md text-ink leading-tight whitespace-nowrap">عقاري عندك</span>
+          <span class="font-mono text-mono-sm text-subtle leading-tight" dir="ltr">3aqar.app</span>
+        </div>
+      </div>
+
+      <div class="p-lg border-b border-line flex flex-col gap-xs">
+        <div class="flex items-center justify-between gap-xs">
+          <span class="font-body text-label-lg text-ink truncate">مكتب الأمانة العقاري</span>
+          <span class="material-symbols-outlined text-[16px] text-brand shrink-0">verified</span>
+        </div>
+        <span class="font-mono text-mono-sm text-subtle text-start" dir="ltr">@alamana.3aqar.app</span>
+        <span class="font-body text-label-sm text-muted">نطاق الإطلاق · عربين</span>
+      </div>
+
+      <nav class="flex-1 p-md flex flex-col gap-xs">
+        <div class="flex items-center gap-sm min-h-[40px] px-md rounded-md bg-brand-surface text-on-brand-surface font-body text-label-lg">
+          <span class="material-symbols-outlined text-[20px]" style="font-variation-settings: &#39;FILL&#39; 1;">storefront</span>
+          <span>السوق المشترك</span>
+        </div>
+        <div class="flex items-center gap-sm min-h-[40px] px-md rounded-md text-muted font-body text-label-md">
+          <span class="material-symbols-outlined text-[20px]">map</span>
+          <span>خريطة المناطق</span>
+        </div>
+        <div class="flex items-center justify-between gap-sm min-h-[40px] px-md rounded-md text-muted font-body text-label-md">
+          <span class="flex items-center gap-sm"><span class="material-symbols-outlined text-[20px]">lock</span><span>عقارات مكتبي</span></span>
+          <span class="font-mono text-mono-sm text-subtle tabular-nums" dir="ltr">8</span>
+        </div>
+        <div class="flex items-center gap-sm min-h-[40px] px-md rounded-md text-muted font-body text-label-md">
+          <span class="material-symbols-outlined text-[20px]">groups</span>
+          <span>المكاتب الشريكة</span>
+        </div>
+        <div class="flex items-center gap-sm min-h-[40px] px-md rounded-md text-muted font-body text-label-md">
+          <span class="material-symbols-outlined text-[20px]">workspace_premium</span>
+          <span>الاشتراك والمناطق</span>
+        </div>
+        <div class="flex items-center gap-sm min-h-[40px] px-md rounded-md text-muted font-body text-label-md">
+          <span class="material-symbols-outlined text-[20px]">history</span>
+          <span>سجل التغييرات</span>
+        </div>
+      </nav>
+    </aside>
+
+    <div class="flex-1 min-w-0 flex flex-col" aria-hidden="true">
+      <header class="h-header bg-surface border-b border-line px-xl flex items-center justify-between gap-md shrink-0">
+        <div class="flex items-center gap-xs whitespace-nowrap">
+          <span class="font-body text-label-md text-subtle">عقاري عندك</span>
+          <span class="text-subtle">/</span>
+          <span class="font-headline text-headline-sm text-ink">السوق المشترك</span>
+        </div>
+        <div class="flex items-center gap-md shrink-0">
+          <span class="inline-flex items-center justify-center min-h-[40px] px-md rounded-md bg-surface text-muted border border-line font-mono text-mono-sm" dir="ltr">EN</span>
+          <span class="inline-flex items-center justify-center gap-sm min-h-[40px] px-lg py-sm rounded-md bg-brand text-on-brand font-body text-label-lg">إضافة عقار</span>
+        </div>
+      </header>
+      <div class="p-xl grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-lg">
+        <div class="bg-surface border border-line rounded-lg p-lg h-24"></div>
+        <div class="bg-surface border border-line rounded-lg p-lg h-24"></div>
+        <div class="bg-surface border border-line rounded-lg p-lg h-24"></div>
+        <div class="bg-surface border border-line rounded-lg p-lg h-24"></div>
+      </div>
+    </div>
+
+    <!-- Centered Modal Scrim (no backdrop-blur per DESIGN.md) -->
+    <div class="fixed inset-0 z-30 bg-ink/40 flex items-center justify-center p-lg">
+
+      <!-- Centered Add / Edit Property Modal (max-w-3xl, scrollable body, sticky footer) -->
+      <section role="dialog" aria-modal="true" aria-labelledby="modal-title" class="w-full max-w-3xl bg-surface border border-line rounded-lg flex flex-col max-h-[942px] overflow-hidden" data-stitch-vh="max-h-[942px]===max-h-[92vh]">
+
+        <!-- Sticky Modal Header -->
+        <header class="px-xl py-lg border-b border-line flex items-center justify-between gap-md shrink-0 bg-surface">
+          <div class="flex flex-col gap-xs">
+            <h1 id="modal-title" class="font-headline text-headline-md text-ink" data-design-text-token="headline-md">إضافة عقار جديد</h1>
+            <p class="font-body text-body-sm text-muted" data-design-text-token="body-sm">
+              سيُقفل هذا السجل باسم <span class="font-body text-ink">مكتب الأمانة العقاري</span> (<span class="font-mono text-mono-sm" dir="ltr">@alamana.3aqar.app</span>)
+            </p>
+          </div>
+
+          <!-- COMPONENT: button-icon -->
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="إغلاق النموذج" class="inline-flex items-center justify-center w-[40px] h-[40px] rounded-md bg-surface text-muted border border-line hover:bg-surface-muted hover:text-ink transition-colors duration-state-change shrink-0">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+          </button>
+        </header>
+
+        <!-- Scrollable Modal Body -->
+        <form class="flex-1 overflow-y-auto p-xl flex flex-col gap-xl">
+
+          <!-- Category & Transaction Segmented Controls -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-lg">
+            <div class="flex flex-col gap-xs">
+              <span class="font-body text-label-md text-ink" data-design-text-token="label-md">تصنيف العقار</span>
+              <div role="tablist" aria-label="تصنيف العقار" class="inline-flex items-center gap-xs bg-surface-muted p-xs rounded-md border border-line w-full">
+                <button type="button" role="tab" aria-selected="true" onclick="setCategory(&#39;residential&#39;, this)" class="cat-tab flex-1 min-h-8 px-md py-xs rounded-sm bg-surface text-ink shadow-sm whitespace-nowrap">
+                  <span class="font-body text-label-md" data-design-text-token="label-md">سكني</span>
+                </button>
+                <button type="button" role="tab" aria-selected="false" onclick="setCategory(&#39;commercial&#39;, this)" class="cat-tab flex-1 min-h-8 px-md py-xs rounded-sm text-muted hover:text-ink whitespace-nowrap">
+                  <span class="font-body text-label-md" data-design-text-token="label-md">تجاري</span>
+                </button>
+                <button type="button" role="tab" aria-selected="false" onclick="setCategory(&#39;land&#39;, this)" class="cat-tab flex-1 min-h-8 px-md py-xs rounded-sm text-muted hover:text-ink whitespace-nowrap">
+                  <span class="font-body text-label-md" data-design-text-token="label-md">أرض</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-xs">
+              <span class="font-body text-label-md text-ink" data-design-text-token="label-md">نوع المعاملة</span>
+              <div role="tablist" aria-label="نوع المعاملة" class="inline-flex items-center gap-xs bg-surface-muted p-xs rounded-md border border-line w-full">
+                <button type="button" role="tab" aria-selected="true" onclick="setDealType(&#39;sale&#39;, this)" class="deal-tab flex-1 min-h-8 px-md py-xs rounded-sm bg-surface text-ink shadow-sm whitespace-nowrap">
+                  <span class="font-body text-label-md" data-design-text-token="label-md">بيع</span>
+                </button>
+                <button type="button" role="tab" aria-selected="false" onclick="setDealType(&#39;rent&#39;, this)" class="deal-tab flex-1 min-h-8 px-md py-xs rounded-sm text-muted hover:text-ink whitespace-nowrap">
+                  <span class="font-body text-label-md" data-design-text-token="label-md">إيجار</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Title & Deed Type -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-lg">
+            <div class="sm:col-span-2 flex flex-col gap-xs">
+              <label for="prop-title" class="font-body text-label-md text-ink" data-design-text-token="label-md">عنوان الإعلان</label>
+              <input id="prop-title" type="text" value="شقة طابق ثاني فني إكساء سوبر ديلوكس" placeholder="مثال: شقة طابق ثاني فني بإطلالة شرقية" class="w-full min-h-[40px] px-md rounded-md border border-line bg-surface text-ink font-body text-body-md focus:border-brand focus:ring-1 focus:ring-brand">
+            </div>
+
+            <div class="flex flex-col gap-xs">
+              <label for="prop-deed" class="font-body text-label-md text-ink" data-design-text-token="label-md">نوع الطابو</label>
+              <select id="prop-deed" class="w-full min-h-[40px] px-md rounded-md border border-line bg-surface text-ink font-body text-body-md focus:border-brand focus:ring-1 focus:ring-brand">
+                <option value="green" selected>طابو أخضر</option>
+                <option value="court">حكم محكمة</option>
+                <option value="notary">كاتب عدل</option>
+                <option value="shares">أسهم</option>
+                <option value="agri">زراعي</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- USD Price with Live SYP Preview + Area -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-lg">
+            <div class="sm:col-span-2 flex flex-col gap-xs">
+              <div class="flex items-center justify-between gap-sm">
+                <label for="prop-usd" class="font-body text-label-md text-ink" data-design-text-token="label-md">السعر بالدولار الأمريكي (USD)</label>
+                <span id="syp-preview" class="font-mono text-mono-sm text-brand tabular-nums" dir="ltr" data-design-text-token="mono-sm">≈ 679,000,000 SYP</span>
+              </div>
+              <div class="relative">
+                <span class="font-mono text-mono-md text-subtle absolute top-1/2 -translate-y-1/2 start-md pointer-events-none" dir="ltr">$</span>
+                <input id="prop-usd" type="number" value="48500" min="0" oninput="updateSypPreview(this.value)" dir="ltr" class="w-full min-h-[40px] ps-2xl pe-md rounded-md border border-line bg-surface text-ink font-mono text-mono-md tabular-nums text-start focus:border-brand focus:ring-1 focus:ring-brand">
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-xs">
+              <label for="prop-area" class="font-body text-label-md text-ink" data-design-text-token="label-md">المساحة (m²)</label>
+              <input id="prop-area" type="number" value="145" min="1" dir="ltr" class="w-full min-h-[40px] px-md rounded-md border border-line bg-surface text-ink font-mono text-mono-md tabular-nums text-start focus:border-brand focus:ring-1 focus:ring-brand">
+            </div>
+          </div>
+
+          <!-- Category-Switched Numeric Fields -->
+          <div id="fields-residential" class="grid grid-cols-1 sm:grid-cols-3 gap-lg">
+            <div class="flex flex-col gap-xs">
+              <label for="prop-rooms" class="font-body text-label-md text-ink" data-design-text-token="label-md">عدد الغرف</label>
+              <input id="prop-rooms" type="number" value="4" min="1" dir="ltr" class="w-full min-h-[40px] px-md rounded-md border border-line bg-surface text-ink font-mono text-mono-md tabular-nums text-start focus:border-brand focus:ring-1 focus:ring-brand">
+            </div>
+            <div class="flex flex-col gap-xs">
+              <label for="prop-baths" class="font-body text-label-md text-ink" data-design-text-token="label-md">الحمامات</label>
+              <input id="prop-baths" type="number" value="2" min="1" dir="ltr" class="w-full min-h-[40px] px-md rounded-md border border-line bg-surface text-ink font-mono text-mono-md tabular-nums text-start focus:border-brand focus:ring-1 focus:ring-brand">
+            </div>
+            <div class="flex flex-col gap-xs">
+              <label for="prop-floor" class="font-body text-label-md text-ink" data-design-text-token="label-md">الطابق</label>
+              <input id="prop-floor" type="text" value="الثاني فني" class="w-full min-h-[40px] px-md rounded-md border border-line bg-surface text-ink font-body text-body-md focus:border-brand focus:ring-1 focus:ring-brand">
+            </div>
+          </div>
+
+          <div id="fields-commercial-land" hidden class="grid grid-cols-1 sm:grid-cols-2 gap-lg">
+            <div class="flex flex-col gap-xs">
+              <label for="prop-frontage" class="font-body text-label-md text-ink" data-design-text-token="label-md">طول الواجهة (متر)</label>
+              <input id="prop-frontage" type="number" value="12" min="1" dir="ltr" class="w-full min-h-[40px] px-md rounded-md border border-line bg-surface text-ink font-mono text-mono-md tabular-nums text-start focus:border-brand focus:ring-1 focus:ring-brand">
+            </div>
+            <div class="flex flex-col gap-xs">
+              <label for="prop-street-width" class="font-body text-label-md text-ink" data-design-text-token="label-md">عرض الشارع (متر)</label>
+              <input id="prop-street-width" type="number" value="14" min="1" dir="ltr" class="w-full min-h-[40px] px-md rounded-md border border-line bg-surface text-ink font-mono text-mono-md tabular-nums text-start focus:border-brand focus:ring-1 focus:ring-brand">
+            </div>
+          </div>
+
+          <!-- Region Dropdown (locked expansion towns disabled) & Neighborhood/Street + Optional Syria Lat/Lng -->
+          <div class="bg-canvas border border-line rounded-lg p-lg flex flex-col gap-lg">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-lg">
+              <div class="flex flex-col gap-xs">
+                <label for="prop-region" class="font-body text-label-md text-ink" data-design-text-token="label-md">المنطقة / البلدة</label>
+                <select id="prop-region" class="w-full min-h-[40px] px-md rounded-md border border-line bg-surface text-ink font-body text-body-md focus:border-brand focus:ring-1 focus:ring-brand">
+                  <option value="arbin" selected>عربين — ريف دمشق (مفتوح)</option>
+                  <option value="harasta" disabled>حرستا — 🔒 مقفل (يتطلب باقة Basic)</option>
+                  <option value="zamalka" disabled>زملكا — 🔒 مقفل (يتطلب باقة Basic)</option>
+                  <option value="saqba" disabled>سقبا — 🔒 مقفل (يتطلب باقة Pro)</option>
+                  <option value="hamouriyah" disabled>حمورية — 🔒 مقفل (يتطلب باقة Pro)</option>
+                  <option value="damascus" disabled>مدينة دمشق — 🔒 مقفل (يتطلب باقة Enterprise)</option>
+                </select>
+              </div>
+
+              <div class="flex flex-col gap-xs">
+                <label for="prop-address" class="font-body text-label-md text-ink" data-design-text-token="label-md">الحي / الشارع / المعلم القريب</label>
+                <input id="prop-address" type="text" value="حي البساتين، الشارع الرئيسي مقابل جامع البساتين" class="w-full min-h-[40px] px-md rounded-md border border-line bg-surface text-ink font-body text-body-md focus:border-brand focus:ring-1 focus:ring-brand">
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-lg">
+              <div class="flex flex-col gap-xs">
+                <label for="prop-lat" class="font-body text-label-sm text-muted" data-design-text-token="label-sm">خط العرض (اختياري — ضمن سوريا)</label>
+                <input id="prop-lat" type="text" value="33.5415" dir="ltr" class="w-full min-h-[40px] px-md rounded-md border border-line bg-surface text-ink font-mono text-mono-sm tabular-nums text-start focus:border-brand focus:ring-1 focus:ring-brand">
+              </div>
+              <div class="flex flex-col gap-xs">
+                <label for="prop-lng" class="font-body text-label-sm text-muted" data-design-text-token="label-sm">خط الطول (اختياري — ضمن سوريا)</label>
+                <input id="prop-lng" type="text" value="36.3712" dir="ltr" class="w-full min-h-[40px] px-md rounded-md border border-line bg-surface text-ink font-mono text-mono-sm tabular-nums text-start focus:border-brand focus:ring-1 focus:ring-brand">
+              </div>
+            </div>
+          </div>
+
+          <!-- Category-Tailored Feature Toggle Buttons -->
+          <div class="flex flex-col gap-sm">
+            <span class="font-body text-label-md text-ink" data-design-text-token="label-md">الميزات المتوفرة</span>
+            <div class="flex flex-wrap gap-sm">
+              <button type="button" aria-pressed="true" onclick="toggleFeature(this)" class="feature-btn inline-flex items-center gap-xs min-h-[36px] px-md rounded-md border border-brand bg-brand-surface text-on-brand-surface transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">check</span>
+                <span class="font-body text-label-md" data-design-text-token="label-md">طاقة شمسية</span>
+              </button>
+              <button type="button" aria-pressed="true" onclick="toggleFeature(this)" class="feature-btn inline-flex items-center gap-xs min-h-[36px] px-md rounded-md border border-brand bg-brand-surface text-on-brand-surface transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">check</span>
+                <span class="font-body text-label-md" data-design-text-token="label-md">إنفرتر</span>
+              </button>
+              <button type="button" aria-pressed="true" onclick="toggleFeature(this)" class="feature-btn inline-flex items-center gap-xs min-h-[36px] px-md rounded-md border border-brand bg-brand-surface text-on-brand-surface transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">check</span>
+                <span class="font-body text-label-md" data-design-text-token="label-md">خزان مياه</span>
+              </button>
+              <button type="button" aria-pressed="true" onclick="toggleFeature(this)" class="feature-btn inline-flex items-center gap-xs min-h-[36px] px-md rounded-md border border-brand bg-brand-surface text-on-brand-surface transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">check</span>
+                <span class="font-body text-label-md" data-design-text-token="label-md">مصعد</span>
+              </button>
+              <button type="button" aria-pressed="false" onclick="toggleFeature(this)" class="feature-btn inline-flex items-center gap-xs min-h-[36px] px-md rounded-md border border-line bg-surface text-muted hover:text-ink transition-colors duration-state-change">
+                <span class="font-body text-label-md" data-design-text-token="label-md">موقف سيارات</span>
+              </button>
+              <button type="button" aria-pressed="false" onclick="toggleFeature(this)" class="feature-btn inline-flex items-center gap-xs min-h-[36px] px-md rounded-md border border-line bg-surface text-muted hover:text-ink transition-colors duration-state-change">
+                <span class="font-body text-label-md" data-design-text-token="label-md">تدفئة</span>
+              </button>
+              <button type="button" aria-pressed="false" onclick="toggleFeature(this)" class="feature-btn inline-flex items-center gap-xs min-h-[36px] px-md rounded-md border border-line bg-surface text-muted hover:text-ink transition-colors duration-state-change">
+                <span class="font-body text-label-md" data-design-text-token="label-md">مفروش</span>
+              </button>
+              <button type="button" aria-pressed="false" onclick="toggleFeature(this)" class="feature-btn inline-flex items-center gap-xs min-h-[36px] px-md rounded-md border border-line bg-surface text-muted hover:text-ink transition-colors duration-state-change">
+                <span class="font-body text-label-md" data-design-text-token="label-md">واجهة رئيسية</span>
+              </button>
+              <button type="button" aria-pressed="false" onclick="toggleFeature(this)" class="feature-btn inline-flex items-center gap-xs min-h-[36px] px-md rounded-md border border-line bg-surface text-muted hover:text-ink transition-colors duration-state-change">
+                <span class="font-body text-label-md" data-design-text-token="label-md">طريق معبد</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Description -->
+          <div class="flex flex-col gap-xs">
+            <label for="prop-desc" class="font-body text-label-md text-ink" data-design-text-token="label-md">وصف العقار</label>
+            <textarea id="prop-desc" rows="3" class="w-full p-md rounded-md border border-line bg-surface text-ink font-body text-body-md focus:border-brand focus:ring-1 focus:ring-brand">شقة سكنية مشمسة بالكامل في حي البساتين بعربين، إكساء سوبر ديلوكس حديث، تمديدات طاقة شمسية وإنفرتر جاهزة.</textarea>
+          </div>
+
+          <!-- Photo Uploader (up to 6 images: device upload or HTTPS URLs) -->
+          <div class="flex flex-col gap-md">
+            <div class="flex items-center justify-between gap-sm">
+              <span class="font-body text-label-md text-ink" data-design-text-token="label-md">صور العقار (حتى 6 صور)</span>
+              <span class="font-mono text-mono-sm text-subtle tabular-nums" dir="ltr" data-design-text-token="mono-sm">2 / 6</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-md">
+              <label class="border border-dashed border-line rounded-lg p-lg bg-canvas hover:border-brand transition-colors duration-state-change flex flex-col items-center justify-center gap-xs cursor-pointer text-center">
+                <span class="material-symbols-outlined text-[24px] text-brand" aria-hidden="true">upload_file</span>
+                <span class="font-body text-label-md text-ink" data-design-text-token="label-md">رفع صور من الجهاز</span>
+                <span class="font-body text-label-sm text-subtle" data-design-text-token="label-sm">JPG, PNG, WebP</span>
+                <input type="file" accept="image/*" multiple class="sr-only">
+              </label>
+
+              <div class="border border-line rounded-lg p-lg bg-canvas flex flex-col justify-center gap-xs">
+                <label for="prop-img-url" class="font-body text-label-sm text-muted" data-design-text-token="label-sm">أو لصق رابط صورة HTTPS</label>
+                <div class="flex items-center gap-xs">
+                  <input id="prop-img-url" type="url" placeholder="https://..." dir="ltr" class="flex-1 min-h-[36px] px-sm rounded-md border border-line bg-surface text-ink font-mono text-mono-sm text-start focus:border-brand focus:ring-1 focus:ring-brand">
+                  <button type="button" class="min-h-[36px] px-md rounded-md bg-surface text-ink border border-line hover:bg-surface-muted font-body text-label-sm whitespace-nowrap">إضافة</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-md overflow-x-auto pb-xs">
+              <div class="relative w-24 h-18 rounded-md overflow-hidden border border-line shrink-0">
+                <img src="images/image_1.png" alt="صورة العقار 1" class="w-24 h-16 object-cover">
+                <button type="button" aria-label="إزالة الصورة 1" class="absolute top-1 end-1 w-6 h-6 rounded-full bg-ink/75 text-on-brand flex items-center justify-center">
+                  <span class="material-symbols-outlined text-[14px]" aria-hidden="true">close</span>
+                </button>
+              </div>
+              <div class="relative w-24 h-18 rounded-md overflow-hidden border border-line shrink-0">
+                <img src="images/image_2.png" alt="صورة العقار 2" class="w-24 h-16 object-cover">
+                <button type="button" aria-label="إزالة الصورة 2" class="absolute top-1 end-1 w-6 h-6 rounded-full bg-ink/75 text-on-brand flex items-center justify-center">
+                  <span class="material-symbols-outlined text-[14px]" aria-hidden="true">close</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+        </form>
+
+        <!-- Sticky Modal Footer -->
+        <footer class="px-xl py-lg border-t border-line bg-surface flex flex-wrap items-center justify-between gap-md shrink-0">
+          <span class="inline-flex items-center gap-xs font-body text-label-sm text-muted" data-design-text-token="label-sm">
+            <span class="material-symbols-outlined text-[16px] text-lock" aria-hidden="true">lock</span>
+            تُحفظ الأسعار بالدولار الأمريكي (USD) أولاً
+          </span>
+
+          <div class="flex items-center gap-md shrink-0">
+            <!-- COMPONENT: button-secondary -->
+            <button data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center min-h-[40px] px-lg py-sm rounded-md bg-surface text-ink border border-line hover:bg-surface-muted transition-colors duration-state-change whitespace-nowrap shrink-0">
+              <span class="font-body text-label-lg" data-design-text-token="label-lg">إلغاء</span>
+            </button>
+
+            <!-- COMPONENT: button-primary -->
+            <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="inline-flex items-center justify-center gap-sm min-h-[40px] px-xl py-sm rounded-md bg-brand text-on-brand hover:bg-brand-hover transition-colors duration-state-change whitespace-nowrap shrink-0">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">check</span>
+              <span class="font-body text-label-lg" data-design-text-token="label-lg">حفظ ونشر العقار</span>
+            </button>
+          </div>
+        </footer>
+
+      </section>
+    </div>
+
+  </div>
+
+  <script>
+    function setCategory(cat, btn) {
+      document.querySelectorAll('.cat-tab').forEach((el) => {
+        el.setAttribute('aria-selected', 'false');
+        el.className = 'cat-tab flex-1 min-h-8 px-md py-xs rounded-sm text-muted hover:text-ink whitespace-nowrap';
+      });
+      btn.setAttribute('aria-selected', 'true');
+      btn.className = 'cat-tab flex-1 min-h-8 px-md py-xs rounded-sm bg-surface text-ink shadow-sm whitespace-nowrap';
+
+      const resFields = document.getElementById('fields-residential');
+      const comFields = document.getElementById('fields-commercial-land');
+      if (cat === 'residential') {
+        resFields.hidden = false;
+        comFields.hidden = true;
+      } else {
+        resFields.hidden = true;
+        comFields.hidden = false;
+      }
+    }
+
+    function setDealType(deal, btn) {
+      document.querySelectorAll('.deal-tab').forEach((el) => {
+        el.setAttribute('aria-selected', 'false');
+        el.className = 'deal-tab flex-1 min-h-8 px-md py-xs rounded-sm text-muted hover:text-ink whitespace-nowrap';
+      });
+      btn.setAttribute('aria-selected', 'true');
+      btn.className = 'deal-tab flex-1 min-h-8 px-md py-xs rounded-sm bg-surface text-ink shadow-sm whitespace-nowrap';
+    }
+
+    function updateSypPreview(val) {
+      const num = parseFloat(val) || 0;
+      const syp = Math.round(num * 14000).toLocaleString('en-US');
+      document.getElementById('syp-preview').textContent = `≈ ${syp} SYP`;
+    }
+
+    function toggleFeature(btn) {
+      const pressed = btn.getAttribute('aria-pressed') === 'true';
+      const label = btn.querySelector('span:last-child').textContent;
+      if (pressed) {
+        btn.setAttribute('aria-pressed', 'false');
+        btn.className = 'feature-btn inline-flex items-center gap-xs min-h-[36px] px-md rounded-md border border-line bg-surface text-muted hover:text-ink transition-colors duration-state-change';
+        btn.innerHTML = `<span class="font-body text-label-md" data-design-text-token="label-md">${label}</span>`;
+      } else {
+        btn.setAttribute('aria-pressed', 'true');
+        btn.className = 'feature-btn inline-flex items-center gap-xs min-h-[36px] px-md rounded-md border border-brand bg-brand-surface text-on-brand-surface transition-colors duration-state-change';
+        btn.innerHTML = `<span class="material-symbols-outlined text-[16px]" aria-hidden="true">check</span><span class="font-body text-label-md" data-design-text-token="label-md">${label}</span>`;
+      }
+    }
+  </script>
+
+
+</body></html>

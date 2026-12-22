@@ -1,0 +1,354 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------- Shared Security Primitives ----------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedEmail() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidSlug(slug) {
+      return slug is string && slug.size() >= 3 && slug.size() <= 32 && slug.matches('^[a-z0-9][a-z0-9._-]{1,30}[a-z0-9]$');
+    }
+
+    function isAdmin() {
+      return isVerifiedEmail() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        request.auth.token.email == 'cipherdl.music@gmail.com'
+      );
+    }
+
+    function isOwnerUid(uid) {
+      return isVerifiedEmail() && request.auth.uid == uid;
+    }
+
+    function isOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isOptionalNumber(data, key, minVal, maxVal) {
+      return !(key in data) || (data[key] is number && data[key] >= minVal && data[key] <= maxVal);
+    }
+
+    function isStringList(listVal, maxItems) {
+      return listVal is list && listVal.size() <= maxItems && (listVal.size() == 0 || listVal[0] is string);
+    }
+
+    // ---------- Validation Blueprints ----------
+    function isValidOffice(data, expectedUid) {
+      return data.keys().hasAll([
+          'ownerUid', 'handleSlug', 'handle', 'officeName', 'ownerName',
+          'whatsappNumber', 'governorateId', 'townId', 'addressText',
+          'verified', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerUid', 'handleSlug', 'handle', 'officeName', 'ownerName',
+          'whatsappNumber', 'governorateId', 'townId', 'addressText',
+          'photoUrl', 'verified', 'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerUid is string && data.ownerUid == expectedUid &&
+        isValidSlug(data.handleSlug) &&
+        data.handle is string && data.handle.size() >= 13 && data.handle.size() <= 44 &&
+        data.handle == data.handleSlug + '@3aqar.app' &&
+        data.officeName is string && data.officeName.size() >= 2 && data.officeName.size() <= 100 &&
+        data.ownerName is string && data.ownerName.size() >= 2 && data.ownerName.size() <= 80 &&
+        data.whatsappNumber is string && data.whatsappNumber.size() >= 8 && data.whatsappNumber.size() <= 20 &&
+        data.whatsappNumber.matches('^\\+?[0-9]{8,16}$') &&
+        data.governorateId is string && data.governorateId.size() >= 2 && data.governorateId.size() <= 40 &&
+        data.townId is string && data.townId.size() >= 2 && data.townId.size() <= 40 &&
+        data.addressText is string && data.addressText.size() <= 240 &&
+        isOptionalString(data, 'photoUrl', 500) &&
+        data.verified is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidPrivateAccount(data, expectedUid) {
+      return data.keys().hasAll(['ownerUid', 'email', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerUid', 'email', 'updatedAt']) &&
+        data.ownerUid is string && data.ownerUid == expectedUid &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidHandle(data, slug) {
+      return data.keys().hasAll(['slug', 'ownerUid', 'officeId', 'createdAt']) &&
+        data.keys().hasOnly(['slug', 'ownerUid', 'officeId', 'createdAt']) &&
+        isValidSlug(slug) &&
+        data.slug == slug &&
+        data.ownerUid is string && data.ownerUid == request.auth.uid &&
+        data.officeId is string && data.officeId == request.auth.uid &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidCoordinates(data) {
+      return !('coordinates' in data) || (
+        data.coordinates is map &&
+        data.coordinates.keys().hasAll(['lat', 'lng']) &&
+        data.coordinates.keys().hasOnly(['lat', 'lng']) &&
+        data.coordinates.lat is number && data.coordinates.lat >= 32.0 && data.coordinates.lat <= 37.5 &&
+        data.coordinates.lng is number && data.coordinates.lng >= 35.5 && data.coordinates.lng <= 42.5
+      );
+    }
+
+    function isValidProperty(data) {
+      return data.keys().hasAll([
+          'refCode', 'ownerUid', 'ownerOfficeId', 'ownerOfficeName', 'ownerHandle',
+          'ownerWhatsapp', 'visibility', 'title', 'description', 'category',
+          'transactionType', 'status', 'priceUsd', 'areaSqm', 'deedType',
+          'features', 'governorateId', 'regionId', 'zoneLabel', 'addressText',
+          'images', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'refCode', 'ownerUid', 'ownerOfficeId', 'ownerOfficeName', 'ownerHandle',
+          'ownerWhatsapp', 'visibility', 'title', 'description', 'category',
+          'transactionType', 'status', 'priceUsd', 'areaSqm', 'rooms', 'bathrooms',
+          'floor', 'frontageMeters', 'deedType', 'features', 'governorateId',
+          'regionId', 'zoneLabel', 'addressText', 'coordinates', 'images',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.refCode is string && data.refCode.size() >= 4 && data.refCode.size() <= 32 &&
+        data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+        data.ownerOfficeId is string && data.ownerOfficeId == data.ownerUid &&
+        data.ownerOfficeName is string && data.ownerOfficeName.size() >= 2 && data.ownerOfficeName.size() <= 100 &&
+        data.ownerHandle is string && data.ownerHandle.size() >= 13 && data.ownerHandle.size() <= 44 &&
+        data.ownerWhatsapp is string && data.ownerWhatsapp.size() >= 8 && data.ownerWhatsapp.size() <= 20 &&
+        data.visibility in ['network', 'draft'] &&
+        data.title is string && data.title.size() >= 3 && data.title.size() <= 140 &&
+        data.description is string && data.description.size() <= 2000 &&
+        data.category in ['residential', 'commercial', 'land'] &&
+        data.transactionType in ['sale', 'lease'] &&
+        data.status in ['available', 'reserved', 'closed'] &&
+        data.priceUsd is number && data.priceUsd >= 0 && data.priceUsd <= 1000000000 &&
+        data.areaSqm is number && data.areaSqm > 0 && data.areaSqm <= 10000000 &&
+        isOptionalNumber(data, 'rooms', 0, 100) &&
+        isOptionalNumber(data, 'bathrooms', 0, 100) &&
+        isOptionalString(data, 'floor', 40) &&
+        isOptionalNumber(data, 'frontageMeters', 0, 5000) &&
+        data.deedType in ['green_tabu', 'court_ruling', 'notary', 'share_deed', 'agricultural', 'other'] &&
+        isStringList(data.features, 20) &&
+        data.governorateId is string && data.governorateId.size() >= 2 && data.governorateId.size() <= 40 &&
+        data.regionId is string && data.regionId.size() >= 2 && data.regionId.size() <= 40 &&
+        data.zoneLabel is string && data.zoneLabel.size() >= 2 && data.zoneLabel.size() <= 120 &&
+        data.addressText is string && data.addressText.size() <= 280 &&
+        isValidCoordinates(data) &&
+        isStringList(data.images, 6) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidEntitlement(data, officeId) {
+      return data.keys().hasAll([
+          'officeId', 'planTier', 'status', 'maxListings',
+          'allowedRegionIds', 'externalMapLinksEnabled', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'officeId', 'planTier', 'status', 'maxListings',
+          'allowedRegionIds', 'externalMapLinksEnabled', 'expiresAt',
+          'adminNotes', 'updatedAt'
+        ]) &&
+        data.officeId == officeId &&
+        data.planTier in ['trial', 'basic', 'pro', 'enterprise'] &&
+        data.status in ['active', 'suspended', 'expired'] &&
+        data.maxListings is number && data.maxListings >= 0 && data.maxListings <= 100000 &&
+        isStringList(data.allowedRegionIds, 50) &&
+        data.externalMapLinksEnabled is bool &&
+        isOptionalString(data, 'expiresAt', 40) &&
+        isOptionalString(data, 'adminNotes', 500) &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidRegion(data, regionId) {
+      return data.keys().hasAll([
+          'id', 'nameAr', 'nameEn', 'level', 'isLaunchZone',
+          'isLocked', 'minTier', 'visible', 'sortOrder'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'nameAr', 'nameEn', 'parentId', 'level',
+          'isLaunchZone', 'isLocked', 'minTier', 'visible', 'sortOrder'
+        ]) &&
+        data.id == regionId &&
+        data.nameAr is string && data.nameAr.size() >= 2 && data.nameAr.size() <= 80 &&
+        data.nameEn is string && data.nameEn.size() >= 2 && data.nameEn.size() <= 80 &&
+        isOptionalString(data, 'parentId', 40) &&
+        data.level in ['governorate', 'town', 'zone'] &&
+        data.isLaunchZone is bool &&
+        data.isLocked is bool &&
+        data.minTier in ['trial', 'basic', 'pro', 'enterprise'] &&
+        data.visible is bool &&
+        data.sortOrder is number;
+    }
+
+    // ---------- Collection Rules ----------
+
+    // Health check ping document
+    match /test/connection {
+      allow read: if false;
+      allow write: if false;
+    }
+
+    // Admin registry
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && (isOwnerUid(uid) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update, delete: if isAdmin();
+    }
+
+    // Offices directory (public to verified partner offices, no Google email stored here)
+    match /offices/{officeId} {
+      allow get: if isValidId(officeId) && isVerifiedEmail();
+      allow list: if isVerifiedEmail() && (resource.data.verified in [true, false]);
+      allow create: if isVerifiedEmail() &&
+        isValidId(officeId) &&
+        officeId == request.auth.uid &&
+        isValidOffice(incoming(), request.auth.uid) &&
+        incoming().verified == false &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        existsAfter(/databases/$(database)/documents/handles/$(incoming().handleSlug)) &&
+        getAfter(/databases/$(database)/documents/handles/$(incoming().handleSlug)).data.ownerUid == request.auth.uid;
+      allow update: if isVerifiedEmail() &&
+        isValidId(officeId) &&
+        isValidOffice(incoming(), existing().ownerUid) &&
+        incoming().updatedAt == request.time && (
+          isAdmin() || (
+            isOwnerUid(existing().ownerUid) &&
+            incoming().ownerUid == existing().ownerUid &&
+            incoming().handleSlug == existing().handleSlug &&
+            incoming().handle == existing().handle &&
+            incoming().verified == existing().verified &&
+            incoming().createdAt == existing().createdAt &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'officeName', 'ownerName', 'whatsappNumber', 'governorateId',
+              'townId', 'addressText', 'photoUrl', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isAdmin();
+
+      // Isolated private PII subcollection
+      match /private/account {
+        allow get: if isValidId(officeId) && (isOwnerUid(officeId) || isAdmin());
+        allow list: if false;
+        allow create: if isValidId(officeId) &&
+          isOwnerUid(officeId) &&
+          isValidPrivateAccount(incoming(), officeId) &&
+          incoming().updatedAt == request.time;
+        allow update: if isValidId(officeId) &&
+          isOwnerUid(officeId) &&
+          isValidPrivateAccount(incoming(), officeId) &&
+          incoming().ownerUid == existing().ownerUid &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['email', 'updatedAt']);
+        allow delete: if isAdmin();
+      }
+    }
+
+    // Unique @3aqar.app username reservation registry
+    match /handles/{slug} {
+      allow get: if isVerifiedEmail() && isValidSlug(slug);
+      allow list: if false;
+      allow create: if isVerifiedEmail() &&
+        isValidHandle(incoming(), slug) &&
+        incoming().createdAt == request.time &&
+        existsAfter(/databases/$(database)/documents/offices/$(request.auth.uid)) &&
+        getAfter(/databases/$(database)/documents/offices/$(request.auth.uid)).data.handleSlug == slug;
+      allow update: if isAdmin();
+      allow delete: if isValidSlug(slug) && (isAdmin() || isOwnerUid(existing().ownerUid));
+    }
+
+    // Real estate listings — permanently linked & locked to originating office
+    match /properties/{propertyId} {
+      allow get: if isValidId(propertyId) && isVerifiedEmail() && (
+        existing().visibility == 'network' ||
+        isOwnerUid(existing().ownerUid) ||
+        isAdmin()
+      );
+      allow list: if isVerifiedEmail() && (
+        resource.data.visibility == 'network' ||
+        resource.data.ownerUid == request.auth.uid ||
+        isAdmin()
+      );
+      allow create: if isVerifiedEmail() &&
+        isValidId(propertyId) &&
+        isValidProperty(incoming()) &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().ownerOfficeId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/offices/$(request.auth.uid)) &&
+        (
+          !exists(/databases/$(database)/documents/entitlements/$(request.auth.uid)) ||
+          get(/databases/$(database)/documents/entitlements/$(request.auth.uid)).data.status == 'active'
+        );
+      allow update: if isVerifiedEmail() &&
+        isValidId(propertyId) &&
+        isValidProperty(incoming()) &&
+        incoming().updatedAt == request.time &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().ownerOfficeId == existing().ownerOfficeId &&
+        incoming().refCode == existing().refCode &&
+        incoming().createdAt == existing().createdAt && (
+          isAdmin() || (
+            isOwnerUid(existing().ownerUid) && (
+              // Action 1: Status update (allowed even when reopening or marking reserved/closed)
+              (incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
+              // Action 2: Full listing details edit (locked when status is closed)
+              (existing().status != 'closed' && incoming().diff(existing()).affectedKeys().hasOnly([
+                'ownerOfficeName', 'ownerWhatsapp', 'visibility', 'title', 'description',
+                'category', 'transactionType', 'status', 'priceUsd', 'areaSqm',
+                'rooms', 'bathrooms', 'floor', 'frontageMeters', 'deedType',
+                'features', 'governorateId', 'regionId', 'zoneLabel', 'addressText',
+                'coordinates', 'images', 'updatedAt'
+              ]))
+            )
+          )
+        );
+      allow delete: if isValidId(propertyId) && isVerifiedEmail() && (
+        isOwnerUid(existing().ownerUid) || isAdmin()
+      );
+    }
+
+    // Subscription entitlements — read-only to owning office, writable strictly by Admin app
+    match /entitlements/{officeId} {
+      allow get: if isValidId(officeId) && (isOwnerUid(officeId) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update: if isAdmin() &&
+        isValidId(officeId) &&
+        isValidEntitlement(incoming(), officeId) &&
+        incoming().updatedAt == request.time;
+      allow delete: if isAdmin();
+    }
+
+    // Regions catalog (Arbin launch zone + expandable towns) — admin controlled
+    match /regions/{regionId} {
+      allow get: if isValidId(regionId) && isVerifiedEmail();
+      allow list: if isVerifiedEmail() && (resource.data.visible == true || isAdmin());
+      allow create, update: if isAdmin() &&
+        isValidId(regionId) &&
+        isValidRegion(incoming(), regionId);
+      allow delete: if isAdmin();
+    }
+  }
+}

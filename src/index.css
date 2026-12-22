@@ -1,0 +1,78 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Cairo", "IBM Plex Sans Arabic", system-ui, sans-serif;
+  --font-sans: "IBM Plex Sans Arabic", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-canvas: #F8FAFC;
+  --color-on-canvas: #0F172A;
+  --color-surface: #FFFFFF;
+  --color-on-surface: #0F172A;
+  --color-surface-muted: #F1F5F9;
+  --color-on-surface-muted: #475569;
+  --color-line: #E2E8F0;
+  --color-ink: #0F172A;
+  --color-muted: #475569;
+  --color-subtle: #64748B;
+
+  --color-brand: #0F5C4D;
+  --color-on-brand: #FFFFFF;
+  --color-brand-hover: #0B463B;
+  --color-brand-surface: #ECFDF5;
+  --color-on-brand-surface: #065F46;
+
+  --color-whatsapp: #15803D;
+  --color-on-whatsapp: #FFFFFF;
+  --color-whatsapp-hover: #166534;
+
+  --color-lock: #B45309;
+  --color-on-lock: #FFFFFF;
+  --color-lock-surface: #FEF3C7;
+  --color-on-lock-surface: #92400E;
+
+  --color-danger: #DC2626;
+  --color-on-danger: #FFFFFF;
+  --color-danger-surface: #FEF2F2;
+  --color-on-danger-surface: #991B1B;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  button, a, select, input, textarea {
+    outline-color: var(--color-brand);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle custom scrollbars for data tables and drawers */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94A3B8;
+}

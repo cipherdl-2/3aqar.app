@@ -1,0 +1,6 @@
+{
+  "name": "عقاري عندك — 3aqar.app",
+  "description": "شبكة تعاونية للمكاتب العقارية في سوريا تبدأ من عربين بريف دمشق، مع ربط وقفل الملكية العقارية، تسعير بالدولار والليرة، تواصل واتساب مباشر، وإدارة الاشتراكات والمناطق.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

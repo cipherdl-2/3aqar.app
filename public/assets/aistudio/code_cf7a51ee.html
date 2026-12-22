@@ -1,0 +1,346 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>تسجيل الدخول وإعداد المكتب — عقاري عندك (3aqar.app)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'canvas': '#F8FAFC',
+        'on-canvas': '#0F172A',
+        'surface': '#FFFFFF',
+        'on-surface': '#0F172A',
+        'surface-muted': '#F1F5F9',
+        'on-surface-muted': '#475569',
+        'line': '#E2E8F0',
+        'ink': '#0F172A',
+        'muted': '#475569',
+        'subtle': '#64748B',
+        'brand': '#0F5C4D',
+        'on-brand': '#FFFFFF',
+        'brand-hover': '#0B463B',
+        'brand-surface': '#ECFDF5',
+        'on-brand-surface': '#065F46',
+        'whatsapp': '#15803D',
+        'on-whatsapp': '#FFFFFF',
+        'whatsapp-hover': '#166534',
+        'lock': '#B45309',
+        'on-lock': '#FFFFFF',
+        'lock-surface': '#FEF3C7',
+        'on-lock-surface': '#92400E',
+        'danger': '#DC2626',
+        'on-danger': '#FFFFFF',
+        'danger-surface': '#FEF2F2',
+        'on-danger-surface': '#991B1B',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '6px',
+        'lg': '8px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        'sidebar': '256px',
+        'header': '64px',
+      },
+      fontFamily: {
+        'headline': ['"Cairo"', 'sans-serif'],
+        'title': ['"IBM Plex Sans Arabic"', 'sans-serif'],
+        'body': ['"IBM Plex Sans Arabic"', 'sans-serif'],
+        'label': ['"IBM Plex Sans Arabic"', 'sans-serif'],
+        'mono': ['"IBM Plex Mono"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['24px', { lineHeight: '32px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', fontWeight: '700' }],
+        'headline-sm': ['18px', { lineHeight: '26px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '24px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+        'mono-lg': ['18px', { lineHeight: '24px', fontWeight: '700' }],
+        'mono-md': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-canvas text-ink font-body antialiased">
+
+  <div class="min-h-[1024px] grid grid-cols-1 lg:grid-cols-12" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- 7-Column Architectural Limestone Street Hero -->
+    <section aria-label="نظرة عامة على المنصة" class="relative lg:col-span-7 min-h-[360px] lg:min-h-[1024px] overflow-hidden flex flex-col justify-between p-xl lg:p-2xl bg-ink" data-stitch-vh="lg:min-h-[1024px]===lg:min-h-screen">
+      <img src="images/image_1.png" alt="شارع سكني حجري في ريف دمشق" class="absolute inset-0 w-full h-full object-cover">
+      <!-- Dark gradient scrim for crisp legibility -->
+      <div class="absolute inset-0 bg-gradient-to-t from-ink/95 via-ink/65 to-ink/40" aria-hidden="true"></div>
+
+      <!-- Top Brand Mark -->
+      <header class="relative z-10 flex items-center justify-between gap-md">
+        <div class="flex items-center gap-sm">
+          <div class="w-10 h-10 rounded-md bg-brand text-on-brand flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[22px]" aria-hidden="true">domain</span>
+          </div>
+          <div class="flex flex-col">
+            <span class="font-headline text-headline-sm text-on-brand leading-tight" data-design-text-token="headline-sm">عقاري عندك</span>
+            <span class="font-mono text-mono-sm text-on-brand/80 leading-tight" dir="ltr" data-design-text-token="mono-sm">3aqar.app · v0.1.1</span>
+          </div>
+        </div>
+
+        <span class="font-body text-label-sm text-on-brand/90 border border-on-brand/30 rounded-md px-md py-xs whitespace-nowrap" data-design-text-token="label-sm">
+          نطاق الإطلاق · عربين، ريف دمشق
+        </span>
+      </header>
+
+      <!-- Bottom Headline + 3 Value Pillars -->
+      <div class="relative z-10 flex flex-col gap-xl max-w-2xl mt-auto pt-2xl">
+        <div class="flex flex-col gap-sm">
+          <h1 class="font-headline text-headline-lg text-on-brand text-balance" data-design-text-token="headline-lg">
+            شبكة المكاتب العقارية الموثوقة للتعاون على المخزون المشترك
+          </h1>
+          <p class="font-body text-body-lg text-on-brand/85 text-pretty" data-design-text-token="body-lg">
+            منصة مكتبية مخصصة للوسطاء العقاريين في سوريا، تبدأ من عربين لتنظيم العروض المشتركة وحفظ حقوق كل مكتب.
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-md pt-lg border-t border-on-brand/20">
+          <div class="flex flex-col gap-xs">
+            <div class="flex items-center gap-xs text-on-brand">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">lock</span>
+              <h2 class="font-body text-label-lg" data-design-text-token="label-lg">ملكية مقفلة للمكتب</h2>
+            </div>
+            <p class="font-body text-body-sm text-on-brand/80" data-design-text-token="body-sm">
+              كل عقار مقفل باسم المكتب الناشر ولا يمكن تعديله من الشركاء.
+            </p>
+          </div>
+
+          <div class="flex flex-col gap-xs">
+            <div class="flex items-center gap-xs text-on-brand">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">payments</span>
+              <h2 class="font-body text-label-lg" data-design-text-token="label-lg">تسعير بالدولار والليرة</h2>
+            </div>
+            <p class="font-body text-body-sm text-on-brand/80" data-design-text-token="body-sm">
+              تخزين أساسي بالدولار الأمريكي مع تحويل اختياري فوري لليرة.
+            </p>
+          </div>
+
+          <div class="flex flex-col gap-xs">
+            <div class="flex items-center gap-xs text-on-brand">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">chat</span>
+              <h2 class="font-body text-label-lg" data-design-text-token="label-lg">تواصل واتساب مباشر</h2>
+            </div>
+            <p class="font-body text-body-sm text-on-brand/80" data-design-text-token="body-sm">
+              ربط مباشر مع رقم المكتب المالك عبر واتساب لإتمام الصفقات بسرعة.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5-Column Clean White Sign-In & Onboarding Panel -->
+    <main class="lg:col-span-5 bg-surface border-s border-line min-h-[1024px] flex flex-col justify-between p-xl lg:p-2xl" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+      <!-- Top Controls: State Preview Switcher + Language Toggle -->
+      <div class="flex items-center justify-between gap-md">
+        <div role="tablist" aria-label="حالة التسجيل" class="inline-flex items-center gap-xs bg-surface-muted p-xs rounded-md border border-line">
+          <button id="tab-state-a" role="tab" aria-selected="true" aria-controls="panel-state-a" onclick="setAuthState(&#39;signin&#39;)" class="min-h-8 px-md py-xs rounded-sm bg-surface text-ink shadow-sm whitespace-nowrap shrink-0">
+            <span class="font-body text-label-sm" data-design-text-token="label-sm">تسجيل الدخول</span>
+          </button>
+          <button id="tab-state-b" role="tab" aria-selected="false" aria-controls="panel-state-b" onclick="setAuthState(&#39;onboarding&#39;)" class="min-h-8 px-md py-xs rounded-sm text-muted hover:text-ink whitespace-nowrap shrink-0">
+            <span class="font-body text-label-sm" data-design-text-token="label-sm">إعداد المكتب</span>
+          </button>
+        </div>
+
+        <button type="button" class="inline-flex items-center justify-center min-h-[40px] px-md rounded-md bg-surface text-muted border border-line hover:bg-surface-muted hover:text-ink transition-colors duration-state-change whitespace-nowrap shrink-0">
+          <span class="font-mono text-mono-sm" dir="ltr" data-design-text-token="mono-sm">EN</span>
+        </button>
+      </div>
+
+      <!-- Center Form Container -->
+      <div class="my-auto py-xl w-full max-w-md mx-auto">
+
+        <!-- State A: Google Sign-In + Privacy Note -->
+        <section id="panel-state-a" role="tabpanel" aria-labelledby="tab-state-a" class="flex flex-col gap-xl">
+          <div class="flex flex-col gap-xs">
+            <h2 class="font-headline text-headline-lg text-ink" data-design-text-token="headline-lg">تسجيل دخول المكاتب</h2>
+            <p class="font-body text-body-md text-muted text-pretty" data-design-text-token="body-md">
+              سجّل الدخول بحساب Google الخاص بمكتبك للوصول إلى السوق المشترك في عربين أو لإعداد معرّف مكتبك لأول مرة.
+            </p>
+          </div>
+
+          <!-- COMPONENT: button-primary -->
+          <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" onclick="setAuthState(&#39;onboarding&#39;)" class="w-full inline-flex items-center justify-center gap-sm min-h-[44px] px-xl py-sm rounded-md bg-brand text-on-brand hover:bg-brand-hover transition-colors duration-state-change whitespace-nowrap">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">login</span>
+            <span class="font-body text-label-lg" data-design-text-token="label-lg">المتابعة عبر Google</span>
+          </button>
+
+          <!-- Privacy Note Explaining Private Google Email Isolation -->
+          <div class="bg-canvas border border-line rounded-lg p-lg flex items-start gap-sm">
+            <span class="material-symbols-outlined text-[18px] text-brand mt-xs shrink-0" aria-hidden="true">shield</span>
+            <div class="flex flex-col gap-xs">
+              <h3 class="font-body text-label-md text-ink" data-design-text-token="label-md">خصوصية بريدك الإلكتروني محمية</h3>
+              <p class="font-body text-body-sm text-muted text-pretty" data-design-text-token="body-sm">
+                يُستخدم بريد Google للمصادقة الخاصة فقط ولا يظهر أبداً للمكاتب الشريكة؛ يظهر للآخرين اسم مكتبك ومعرّف <span class="font-mono text-mono-sm" dir="ltr">@3aqar.app</span> ورقم الواتساب فقط.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <!-- State B: First-Time Office Registration Form -->
+        <section id="panel-state-b" role="tabpanel" aria-labelledby="tab-state-b" hidden class="flex flex-col gap-lg">
+          <div class="flex flex-col gap-xs">
+            <h2 class="font-headline text-headline-md text-ink" data-design-text-token="headline-md">إعداد ملف المكتب العقاري</h2>
+            <p class="font-body text-body-sm text-muted" data-design-text-token="body-sm">
+              أكمل بيانات مكتبك واحجز معرّفك الفريد على شبكة عقاري عندك.
+            </p>
+          </div>
+
+          <form class="flex flex-col gap-md">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-md">
+              <div class="flex flex-col gap-xs">
+                <label for="reg-office" class="font-body text-label-md text-ink" data-design-text-token="label-md">اسم المكتب</label>
+                <input id="reg-office" type="text" value="مكتب الأمانة العقاري" class="w-full min-h-[40px] px-md rounded-md border border-line bg-surface text-ink font-body text-body-md focus:border-brand focus:ring-1 focus:ring-brand">
+              </div>
+              <div class="flex flex-col gap-xs">
+                <label for="reg-owner" class="font-body text-label-md text-ink" data-design-text-token="label-md">اسم المسؤول</label>
+                <input id="reg-owner" type="text" value="أحمد الشامي" class="w-full min-h-[40px] px-md rounded-md border border-line bg-surface text-ink font-body text-body-md focus:border-brand focus:ring-1 focus:ring-brand">
+              </div>
+            </div>
+
+            <!-- @3aqar.app Handle Slug Input with Live Availability Check -->
+            <div class="flex flex-col gap-xs">
+              <div class="flex items-center justify-between gap-sm">
+                <label for="reg-handle" class="font-body text-label-md text-ink" data-design-text-token="label-md">معرّف المكتب</label>
+                <span id="handle-status" class="inline-flex items-center gap-xs font-body text-label-sm text-on-brand-surface" data-design-text-token="label-sm">
+                  <span class="material-symbols-outlined text-[14px]" aria-hidden="true">check_circle</span>
+                  متاح للحجز
+                </span>
+              </div>
+              <div class="flex items-center border border-line rounded-md bg-surface overflow-hidden focus-within:border-brand focus-within:ring-1 focus-within:ring-brand" dir="ltr">
+                <span class="px-md py-sm bg-surface-muted border-e border-line font-mono text-mono-sm text-subtle">@</span>
+                <input id="reg-handle" type="text" value="alamana" oninput="checkHandle(this.value)" class="flex-1 min-h-[40px] px-sm border-0 bg-transparent text-ink font-mono text-mono-md focus:ring-0">
+                <span class="px-md py-sm bg-surface-muted border-s border-line font-mono text-mono-sm text-subtle">.3aqar.app</span>
+              </div>
+            </div>
+
+            <!-- +963 WhatsApp Number & Arbin Launch Zone -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-md">
+              <div class="flex flex-col gap-xs">
+                <label for="reg-wa" class="font-body text-label-md text-ink" data-design-text-token="label-md">رقم الواتساب</label>
+                <div class="flex items-center border border-line rounded-md bg-surface overflow-hidden focus-within:border-brand focus-within:ring-1 focus-within:ring-brand" dir="ltr">
+                  <span class="px-sm py-sm bg-surface-muted border-e border-line font-mono text-mono-sm text-subtle">+963</span>
+                  <input id="reg-wa" type="tel" value="933412890" class="flex-1 min-h-[40px] px-sm border-0 bg-transparent text-ink font-mono text-mono-md tabular-nums focus:ring-0">
+                </div>
+              </div>
+
+              <div class="flex flex-col gap-xs">
+                <label for="reg-zone" class="font-body text-label-md text-ink" data-design-text-token="label-md">منطقة الإطلاق</label>
+                <input id="reg-zone" type="text" value="عربين — ريف دمشق" readonly class="w-full min-h-[40px] px-md rounded-md border border-line bg-surface-muted text-muted font-body text-body-md cursor-not-allowed">
+              </div>
+            </div>
+
+            <!-- Street / Landmark Notes -->
+            <div class="flex flex-col gap-xs">
+              <label for="reg-notes" class="font-body text-label-md text-ink" data-design-text-token="label-md">الشارع / المعلم القريب</label>
+              <input id="reg-notes" type="text" value="الشارع الرئيسي، قرب دوار عربين الكبير" class="w-full min-h-[40px] px-md rounded-md border border-line bg-surface text-ink font-body text-body-md focus:border-brand focus:ring-1 focus:ring-brand">
+            </div>
+
+            <!-- Submit Button -->
+            <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="mt-sm w-full inline-flex items-center justify-center gap-sm min-h-[44px] px-xl py-sm rounded-md bg-brand text-on-brand hover:bg-brand-hover transition-colors duration-state-change whitespace-nowrap">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">check</span>
+              <span class="font-body text-label-lg" data-design-text-token="label-lg">تفعيل المكتب والدخول للسوق</span>
+            </button>
+          </form>
+        </section>
+
+      </div>
+
+      <!-- Footer Note -->
+      <footer class="pt-lg border-t border-line flex items-center justify-between gap-md text-subtle">
+        <span class="font-body text-label-sm" data-design-text-token="label-sm">تفعيل الباقات والمناطق يُدار مركزياً عبر الإدارة</span>
+        <span class="font-mono text-mono-sm tabular-nums" dir="ltr" data-design-text-token="mono-sm">3aqar.app</span>
+      </footer>
+
+    </main>
+
+  </div>
+
+  <script>
+    function setAuthState(state) {
+      const panelA = document.getElementById('panel-state-a');
+      const panelB = document.getElementById('panel-state-b');
+      const tabA = document.getElementById('tab-state-a');
+      const tabB = document.getElementById('tab-state-b');
+
+      if (state === 'signin') {
+        panelA.hidden = false;
+        panelB.hidden = true;
+        tabA.setAttribute('aria-selected', 'true');
+        tabB.setAttribute('aria-selected', 'false');
+        tabA.className = 'min-h-8 px-md py-xs rounded-sm bg-surface text-ink shadow-sm whitespace-nowrap shrink-0';
+        tabB.className = 'min-h-8 px-md py-xs rounded-sm text-muted hover:text-ink whitespace-nowrap shrink-0';
+      } else {
+        panelA.hidden = true;
+        panelB.hidden = false;
+        tabA.setAttribute('aria-selected', 'false');
+        tabB.setAttribute('aria-selected', 'true');
+        tabB.className = 'min-h-8 px-md py-xs rounded-sm bg-surface text-ink shadow-sm whitespace-nowrap shrink-0';
+        tabA.className = 'min-h-8 px-md py-xs rounded-sm text-muted hover:text-ink whitespace-nowrap shrink-0';
+      }
+    }
+
+    function checkHandle(val) {
+      const status = document.getElementById('handle-status');
+      const clean = val.trim().toLowerCase();
+      if (!clean || clean === 'alsham' || clean === 'alnoor') {
+        status.className = 'inline-flex items-center gap-xs font-body text-label-sm text-on-lock-surface';
+        status.innerHTML = '<span class="material-symbols-outlined text-[14px]" aria-hidden="true">info</span> محجوز لمكتب آخر';
+      } else {
+        status.className = 'inline-flex items-center gap-xs font-body text-label-sm text-on-brand-surface';
+        status.innerHTML = '<span class="material-symbols-outlined text-[14px]" aria-hidden="true">check_circle</span> متاح للحجز';
+      }
+    }
+  </script>
+
+
+</body></html>

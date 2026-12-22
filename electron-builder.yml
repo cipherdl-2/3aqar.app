@@ -1,0 +1,42 @@
+appId: app.aqar.desktop
+productName: عقاري عندك
+copyright: © 2026 3aqar.app
+
+directories:
+  output: release
+  buildResources: build
+
+files:
+  - dist/**/*
+  - electron/**/*
+  - package.json
+
+asar: true
+
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+  artifactName: "3aqar-app-${version}-win-${arch}.${ext}"
+
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: "عقاري عندك"
+
+mac:
+  category: public.app-category.business
+  target:
+    - dmg
+    - zip
+  artifactName: "3aqar-app-${version}-mac-${arch}.${ext}"
+
+linux:
+  category: Office
+  target:
+    - AppImage
+  artifactName: "3aqar-app-${version}-linux-${arch}.${ext}"

@@ -1,0 +1,374 @@
+<!DOCTYPE html><html lang="ar" dir="rtl"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>الاشتراك والمناطق — عقاري عندك (3aqar.app)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'canvas': '#F8FAFC',
+        'on-canvas': '#0F172A',
+        'surface': '#FFFFFF',
+        'on-surface': '#0F172A',
+        'surface-muted': '#F1F5F9',
+        'on-surface-muted': '#475569',
+        'line': '#E2E8F0',
+        'ink': '#0F172A',
+        'muted': '#475569',
+        'subtle': '#64748B',
+        'brand': '#0F5C4D',
+        'on-brand': '#FFFFFF',
+        'brand-hover': '#0B463B',
+        'brand-surface': '#ECFDF5',
+        'on-brand-surface': '#065F46',
+        'whatsapp': '#15803D',
+        'on-whatsapp': '#FFFFFF',
+        'whatsapp-hover': '#166534',
+        'lock': '#B45309',
+        'on-lock': '#FFFFFF',
+        'lock-surface': '#FEF3C7',
+        'on-lock-surface': '#92400E',
+        'danger': '#DC2626',
+        'on-danger': '#FFFFFF',
+        'danger-surface': '#FEF2F2',
+        'on-danger-surface': '#991B1B',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '6px',
+        'md': '6px',
+        'lg': '8px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        'sidebar': '256px',
+        'header': '64px',
+      },
+      fontFamily: {
+        'headline': ['"Cairo"', 'sans-serif'],
+        'title': ['"IBM Plex Sans Arabic"', 'sans-serif'],
+        'body': ['"IBM Plex Sans Arabic"', 'sans-serif'],
+        'label': ['"IBM Plex Sans Arabic"', 'sans-serif'],
+        'mono': ['"IBM Plex Mono"', 'monospace'],
+      },
+      fontSize: {
+        'headline-lg': ['24px', { lineHeight: '32px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', fontWeight: '700' }],
+        'headline-sm': ['18px', { lineHeight: '26px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '24px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '20px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+        'mono-lg': ['18px', { lineHeight: '24px', fontWeight: '700' }],
+        'mono-md': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body class="bg-canvas text-ink font-body antialiased">
+
+  <div class="min-h-[1024px] flex bg-canvas" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Persistent Start-Edge Sidebar (256px desktop, collapsible on mobile) -->
+    <aside id="app-sidebar" class="hidden lg:flex lg:flex-col w-sidebar shrink-0 bg-surface border-e border-line min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="h-header px-lg border-b border-line flex items-center justify-between gap-sm shrink-0">
+        <div class="flex items-center gap-sm min-w-0">
+          <div class="w-8 h-8 rounded-md bg-brand text-on-brand flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">domain</span>
+          </div>
+          <div class="flex flex-col min-w-0">
+            <span class="font-headline text-title-md text-ink leading-tight whitespace-nowrap" data-design-text-token="title-md">عقاري عندك</span>
+            <span class="font-mono text-mono-sm text-subtle leading-tight" dir="ltr" data-design-text-token="mono-sm">3aqar.app</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-lg border-b border-line flex flex-col gap-xs">
+        <div class="flex items-center justify-between gap-xs">
+          <span class="font-body text-label-lg text-ink truncate" data-design-text-token="label-lg">مكتب الأمانة العقاري</span>
+          <span class="material-symbols-outlined text-[16px] text-brand shrink-0" title="مكتب موثق" aria-hidden="true">verified</span>
+        </div>
+        <span class="font-mono text-mono-sm text-subtle text-start" dir="ltr" data-design-text-token="mono-sm">@alamana.3aqar.app</span>
+        <span class="font-body text-label-sm text-muted" data-design-text-token="label-sm">نطاق الإطلاق · عربين</span>
+      </div>
+
+      <nav aria-label="التنقل الرئيسي" class="flex-1 p-md flex flex-col gap-xs">
+        <a href="#market-feed" class="flex items-center justify-between gap-sm min-h-[40px] px-md rounded-md text-muted hover:bg-surface-muted hover:text-ink font-body text-label-md transition-colors duration-state-change">
+          <span class="flex items-center gap-sm whitespace-nowrap">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">storefront</span>
+            <span data-design-text-token="label-md">السوق المشترك</span>
+          </span>
+        </a>
+
+        <a href="#zones-explorer" class="flex items-center justify-between gap-sm min-h-[40px] px-md rounded-md text-muted hover:bg-surface-muted hover:text-ink font-body text-label-md transition-colors duration-state-change">
+          <span class="flex items-center gap-sm whitespace-nowrap">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">map</span>
+            <span data-design-text-token="label-md">خريطة المناطق</span>
+          </span>
+        </a>
+
+        <a href="#my-office" class="flex items-center justify-between gap-sm min-h-[40px] px-md rounded-md text-muted hover:bg-surface-muted hover:text-ink font-body text-label-md transition-colors duration-state-change">
+          <span class="flex items-center gap-sm whitespace-nowrap">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">lock</span>
+            <span data-design-text-token="label-md">عقارات مكتبي</span>
+          </span>
+          <span class="font-mono text-mono-sm text-subtle tabular-nums" dir="ltr" data-design-text-token="mono-sm">8</span>
+        </a>
+
+        <a href="#partner-offices" class="flex items-center justify-between gap-sm min-h-[40px] px-md rounded-md text-muted hover:bg-surface-muted hover:text-ink font-body text-label-md transition-colors duration-state-change">
+          <span class="flex items-center gap-sm whitespace-nowrap">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">groups</span>
+            <span data-design-text-token="label-md">المكاتب الشريكة</span>
+          </span>
+        </a>
+
+        <a href="#plan-regions" aria-current="page" class="flex items-center justify-between gap-sm min-h-[40px] px-md rounded-md bg-brand-surface text-on-brand-surface font-body text-label-lg transition-colors duration-state-change">
+          <span class="flex items-center gap-sm whitespace-nowrap">
+            <span class="material-symbols-outlined text-[20px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">workspace_premium</span>
+            <span data-design-text-token="label-lg">الاشتراك والمناطق</span>
+          </span>
+        </a>
+
+        <a href="#changelog" class="flex items-center justify-between gap-sm min-h-[40px] px-md rounded-md text-muted hover:bg-surface-muted hover:text-ink font-body text-label-md transition-colors duration-state-change">
+          <span class="flex items-center gap-sm whitespace-nowrap">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">history</span>
+            <span data-design-text-token="label-md">سجل التغييرات</span>
+          </span>
+        </a>
+      </nav>
+
+      <div class="p-lg border-t border-line flex flex-col gap-md">
+        <div class="flex flex-col gap-xs">
+          <div class="flex items-center justify-between gap-sm">
+            <label for="syp-toggle" class="font-body text-label-sm text-muted cursor-pointer" data-design-text-token="label-sm">تقدير الليرة (SYP)</label>
+            <input id="syp-toggle" type="checkbox" checked class="rounded border-line text-brand focus:ring-brand cursor-pointer">
+          </div>
+          <div class="flex items-center justify-between gap-xs bg-surface-muted px-sm py-xs rounded-md border border-line">
+            <span class="font-mono text-mono-sm text-ink" dir="ltr" data-design-text-token="mono-sm">1 USD =</span>
+            <input id="syp-rate" type="text" value="14000" aria-label="سعر صرف الدولار مقابل الليرة" dir="ltr" class="w-20 bg-transparent border-0 p-0 text-end font-mono text-mono-sm text-ink tabular-nums focus:ring-0">
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-sm pt-xs border-t border-line">
+          <button type="button" class="font-mono text-mono-sm text-subtle hover:text-ink whitespace-nowrap" dir="ltr" data-design-text-token="mono-sm">v0.1.1</button>
+          <button type="button" class="inline-flex items-center gap-xs font-body text-label-sm text-muted hover:text-danger whitespace-nowrap transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">logout</span>
+            <span data-design-text-token="label-sm">تسجيل الخروج</span>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace Column -->
+    <div class="flex-1 min-w-0 flex flex-col">
+
+      <!-- Sticky Top Header Bar (64px) -->
+      <header class="sticky top-0 z-20 h-header bg-surface border-b border-line px-xl flex items-center justify-between gap-md shrink-0">
+        <div class="flex items-center gap-md min-w-0">
+          <button type="button" aria-label="فتح القائمة" class="lg:hidden inline-flex items-center justify-center w-[40px] h-[40px] rounded-md border border-line text-muted hover:text-ink">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">menu</span>
+          </button>
+          <div class="flex items-center gap-xs whitespace-nowrap">
+            <span class="font-body text-label-md text-subtle" data-design-text-token="label-md">عقاري عندك</span>
+            <span class="text-subtle" aria-hidden="true">/</span>
+            <h1 class="font-headline text-headline-sm text-ink" data-design-text-token="headline-sm">الاشتراك والمناطق</h1>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-md shrink-0">
+          <button type="button" class="inline-flex items-center justify-center min-h-[40px] px-md rounded-md bg-surface text-muted border border-line hover:bg-surface-muted hover:text-ink transition-colors duration-state-change whitespace-nowrap shrink-0">
+            <span class="font-mono text-mono-sm" dir="ltr" data-design-text-token="mono-sm">EN</span>
+          </button>
+          <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-sm min-h-[40px] px-lg py-sm rounded-md bg-brand text-on-brand hover:bg-brand-hover transition-colors duration-state-change whitespace-nowrap shrink-0">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+            <span class="font-body text-label-lg" data-design-text-token="label-lg">إضافة عقار</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Main Content -->
+      <main class="flex-1 p-xl flex flex-col gap-xl max-w-[1440px] w-full mx-auto">
+
+        <!-- Current Entitlement Summary Card -->
+        <section aria-label="ملخص الباقة الحالية" class="bg-surface border border-line rounded-lg p-xl flex flex-col gap-lg">
+          <div class="flex flex-wrap items-start justify-between gap-md pb-lg border-b border-line">
+            <div class="flex flex-col gap-xs">
+              <div class="flex items-center gap-sm">
+                <h2 class="font-headline text-headline-md text-ink" data-design-text-token="headline-md">الباقة الحالية: Trial</h2>
+                <span class="font-body text-label-sm text-on-brand-surface" data-design-text-token="label-sm">· نشط</span>
+              </div>
+              <p class="font-body text-body-sm text-muted" data-design-text-token="body-sm">
+                صلاحيات الباقة والمناطق تُدار مركزياً من تطبيق الإدارة (Admin App) — لا تتوفر ترقية ذاتية داخل التطبيق.
+              </p>
+            </div>
+            <span class="font-mono text-mono-sm text-subtle" dir="ltr" data-design-text-token="mono-sm">Read-only Entitlement</span>
+          </div>
+
+          <!-- Listing Quota Progress Bar -->
+          <div class="flex flex-col gap-sm">
+            <div class="flex items-center justify-between gap-sm">
+              <span class="font-body text-label-md text-ink" data-design-text-token="label-md">حصة العقارات المنشورة</span>
+              <span class="font-mono text-mono-md text-ink tabular-nums" dir="ltr" data-design-text-token="mono-md">8 / 15</span>
+            </div>
+            <div class="w-full h-2.5 rounded-full bg-surface-muted overflow-hidden border border-line">
+              <div class="h-full bg-brand rounded-full" style="width: 53%;"></div>
+            </div>
+            <span class="font-body text-label-sm text-subtle" data-design-text-token="label-sm">متبقي 7 عقارات متاحة للنشر ضمن باقة Trial</span>
+          </div>
+        </section>
+
+        <!-- Region Access Table -->
+        <section aria-label="جدول صلاحيات المناطق" class="flex flex-col gap-md">
+          <h2 class="font-headline text-headline-sm text-ink" data-design-text-token="headline-sm">صلاحيات الوصول للمناطق</h2>
+          <div class="bg-surface rounded-lg border border-line overflow-x-auto">
+            <table class="w-full text-start border-collapse">
+              <thead>
+                <tr class="bg-surface-muted border-b border-line">
+                  <th scope="col" class="px-lg py-md text-start whitespace-nowrap"><span class="font-body text-label-sm text-muted" data-design-text-token="label-sm">المنطقة</span></th>
+                  <th scope="col" class="px-lg py-md text-start whitespace-nowrap"><span class="font-body text-label-sm text-muted" data-design-text-token="label-sm">الحد الأدنى للباقة</span></th>
+                  <th scope="col" class="px-lg py-md text-end whitespace-nowrap"><span class="font-body text-label-sm text-muted" data-design-text-token="label-sm">الحالة</span></th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-line">
+                <tr>
+                  <td class="px-lg py-md"><span class="font-body text-body-md text-ink">عربين — ريف دمشق</span></td>
+                  <td class="px-lg py-md"><span class="font-mono text-mono-sm text-ink" dir="ltr">Trial</span></td>
+                  <td class="px-lg py-md text-end"><span class="inline-flex items-center gap-xs font-body text-label-sm text-on-brand-surface"><span class="material-symbols-outlined text-[16px] text-brand" aria-hidden="true">lock_open</span>مفتوحة</span></td>
+                </tr>
+                <tr>
+                  <td class="px-lg py-md"><span class="font-body text-body-md text-ink">حرستا — ريف دمشق</span></td>
+                  <td class="px-lg py-md"><span class="font-mono text-mono-sm text-muted" dir="ltr">Basic</span></td>
+                  <td class="px-lg py-md text-end"><span class="inline-flex items-center gap-xs font-body text-label-sm text-on-lock-surface"><span class="material-symbols-outlined text-[16px] text-lock" aria-hidden="true">lock</span>مقفلة</span></td>
+                </tr>
+                <tr>
+                  <td class="px-lg py-md"><span class="font-body text-body-md text-ink">زملكا — ريف دمشق</span></td>
+                  <td class="px-lg py-md"><span class="font-mono text-mono-sm text-muted" dir="ltr">Basic</span></td>
+                  <td class="px-lg py-md text-end"><span class="inline-flex items-center gap-xs font-body text-label-sm text-on-lock-surface"><span class="material-symbols-outlined text-[16px] text-lock" aria-hidden="true">lock</span>مقفلة</span></td>
+                </tr>
+                <tr>
+                  <td class="px-lg py-md"><span class="font-body text-body-md text-ink">سقبا — ريف دمشق</span></td>
+                  <td class="px-lg py-md"><span class="font-mono text-mono-sm text-muted" dir="ltr">Pro</span></td>
+                  <td class="px-lg py-md text-end"><span class="inline-flex items-center gap-xs font-body text-label-sm text-on-lock-surface"><span class="material-symbols-outlined text-[16px] text-lock" aria-hidden="true">lock</span>مقفلة</span></td>
+                </tr>
+                <tr>
+                  <td class="px-lg py-md"><span class="font-body text-body-md text-ink">حمورية — ريف دمشق</span></td>
+                  <td class="px-lg py-md"><span class="font-mono text-mono-sm text-muted" dir="ltr">Pro</span></td>
+                  <td class="px-lg py-md text-end"><span class="inline-flex items-center gap-xs font-body text-label-sm text-on-lock-surface"><span class="material-symbols-outlined text-[16px] text-lock" aria-hidden="true">lock</span>مقفلة</span></td>
+                </tr>
+                <tr>
+                  <td class="px-lg py-md"><span class="font-body text-body-md text-ink">مدينة دمشق</span></td>
+                  <td class="px-lg py-md"><span class="font-mono text-mono-sm text-muted" dir="ltr">Enterprise</span></td>
+                  <td class="px-lg py-md text-end"><span class="inline-flex items-center gap-xs font-body text-label-sm text-on-lock-surface"><span class="material-symbols-outlined text-[16px] text-lock" aria-hidden="true">lock</span>مقفلة</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 4-Column Tier Comparison Grid (Read-Only, No Self-Service Upgrade Buttons) -->
+        <section aria-label="مقارنة الباقات" class="flex flex-col gap-md">
+          <h2 class="font-headline text-headline-sm text-ink" data-design-text-token="headline-sm">مقارنة الباقات المعتمدة</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-lg items-stretch">
+
+            <article class="bg-surface border border-brand rounded-lg p-lg flex flex-col gap-md h-full">
+              <div class="flex items-center justify-between gap-sm">
+                <h3 class="font-headline text-title-md text-ink" dir="ltr">Trial</h3>
+                <span class="font-body text-label-sm text-on-brand-surface" data-design-text-token="label-sm">الباقة الحالية</span>
+              </div>
+              <p class="font-mono text-headline-md text-ink tabular-nums" dir="ltr">$0 / mo</p>
+              <ul class="flex flex-col gap-xs text-body-sm text-muted">
+                <li>15 عقار منشور كحد أقصى</li>
+                <li>نطاق عربين فقط</li>
+                <li>ملكية مقفلة للمكتب</li>
+              </ul>
+            </article>
+
+            <article class="bg-surface border border-line rounded-lg p-lg flex flex-col gap-md h-full">
+              <div class="flex items-center justify-between gap-sm">
+                <h3 class="font-headline text-title-md text-ink" dir="ltr">Basic</h3>
+                <span class="font-body text-label-sm text-subtle" data-design-text-token="label-sm">توسع محلي</span>
+              </div>
+              <p class="font-mono text-headline-md text-ink tabular-nums" dir="ltr">$19 / mo</p>
+              <ul class="flex flex-col gap-xs text-body-sm text-muted">
+                <li>50 عقار منشور</li>
+                <li>عربين + حرستا + زملكا</li>
+                <li>شارة توثيق المكتب</li>
+              </ul>
+            </article>
+
+            <article class="bg-surface border border-line rounded-lg p-lg flex flex-col gap-md h-full">
+              <div class="flex items-center justify-between gap-sm">
+                <h3 class="font-headline text-title-md text-ink" dir="ltr">Pro</h3>
+                <span class="font-body text-label-sm text-subtle" data-design-text-token="label-sm">الغوطة الشرقية</span>
+              </div>
+              <p class="font-mono text-headline-md text-ink tabular-nums" dir="ltr">$39 / mo</p>
+              <ul class="flex flex-col gap-xs text-body-sm text-muted">
+                <li>150 عقار منشور</li>
+                <li>إضافة سقبا + حمورية</li>
+                <li>أولوية في دليل المكاتب</li>
+              </ul>
+            </article>
+
+            <article class="bg-surface border border-line rounded-lg p-lg flex flex-col gap-md h-full">
+              <div class="flex items-center justify-between gap-sm">
+                <h3 class="font-headline text-title-md text-ink" dir="ltr">Enterprise</h3>
+                <span class="font-body text-label-sm text-subtle" data-design-text-token="label-sm">دمشق والريف</span>
+              </div>
+              <p class="font-mono text-headline-md text-ink tabular-nums" dir="ltr">$79 / mo</p>
+              <ul class="flex flex-col gap-xs text-body-sm text-muted">
+                <li>عقارات غير محدودة</li>
+                <li>كافة المناطق + مدينة دمشق</li>
+                <li>دعم مخصص عبر الإدارة</li>
+              </ul>
+            </article>
+
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+
+
+</body></html>

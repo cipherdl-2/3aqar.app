@@ -1,0 +1,470 @@
+import React, { useState } from 'react';
+import {
+  Building2,
+  CheckCircle2,
+  ExternalLink,
+  Lock,
+  MapPin,
+  MessageCircle,
+  Pencil,
+  ShieldCheck,
+  Trash2,
+  X,
+} from 'lucide-react';
+import {
+  Entitlement,
+  Language,
+  Office,
+  Property,
+  PropertyFeatureKey,
+  PropertyStatus,
+  RegionItem,
+} from '../types';
+import {
+  CATEGORY_LABELS,
+  DEED_LABELS,
+  FEATURE_LABELS,
+  STATUS_LABELS,
+  TRANSACTION_LABELS,
+} from '../lib/i18n';
+import { getRegionLabel } from '../lib/regions';
+import { getCategoryFallbackImage } from '../lib/media';
+import {
+  buildExternalMapSearchUrl,
+  buildWhatsappUrl,
+  formatSyp,
+  formatUsd,
+  isRegionAllowed,
+  openExternalSafe,
+} from '../lib/utils';
+
+interface PropertyDetailDrawerProps {
+  property: Property | null;
+  lang: Language;
+  currentOffice: Office;
+  entitlement: Entitlement | null;
+  regions: RegionItem[];
+  showSyp: boolean;
+  sypRate: number;
+  onClose: () => void;
+  onEdit: (property: Property) => void;
+  onChangeStatus: (property: Property, status: PropertyStatus) => Promise<void>;
+  onDelete: (property: Property) => Promise<void>;
+}
+
+export function PropertyDetailDrawer({
+  property,
+  lang,
+  currentOffice,
+  entitlement,
+  regions,
+  showSyp,
+  sypRate,
+  onClose,
+  onEdit,
+  onChangeStatus,
+  onDelete,
+}: PropertyDetailDrawerProps) {
+  const [activeImgIdx, setActiveImgIdx] = useState(0);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  if (!property) return null;
+
+  const ar = lang === 'ar';
+  const isOwner = property.ownerUid === currentOffice.ownerUid;
+  const images =
+    property.images && property.images.length > 0
+      ? property.images
+      : [getCategoryFallbackImage(property.category)];
+  const safeIdx = activeImgIdx < images.length ? activeImgIdx : 0;
+  const regionObj = regions.find((r) => r.id === property.regionId);
+  const regionAllowed = regionObj ? isRegionAllowed(regionObj, entitlement) : true;
+  const regionName = getRegionLabel(regions, property.regionId, lang);
+
+  const handleStatus = async (status: PropertyStatus) => {
+    setBusy(true);
+    try {
+      await onChangeStatus(property, status);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    setBusy(true);
+    try {
+      await onDelete(property);
+      setConfirmDelete(false);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const whatsappUrl = buildWhatsappUrl(property, currentOffice, lang, regions);
+  const externalMapUrl = buildExternalMapSearchUrl(property, regions);
+
+  return (
+    <div className="fixed inset-0 z-50 flex justify-end bg-ink/45">
+      <div className="absolute inset-0" onClick={onClose} aria-hidden="true" />
+      <aside
+        role="dialog"
+        aria-modal="true"
+        className="relative z-10 w-full max-w-2xl bg-surface h-full overflow-y-auto border-s border-line flex flex-col"
+      >
+        {/* Sticky Drawer Header */}
+        <div className="sticky top-0 z-20 bg-surface border-b border-line px-6 py-4 flex items-center justify-between gap-4">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 text-xs text-subtle">
+              <span className="font-mono tabular-nums" dir="ltr">{property.refCode}</span>
+              <span aria-hidden="true">·</span>
+              <span>{CATEGORY_LABELS[property.category][lang]}</span>
+              <span aria-hidden="true">·</span>
+              <span>{TRANSACTION_LABELS[property.transactionType][lang]}</span>
+            </div>
+            <h2 className="text-lg font-bold text-ink truncate mt-0.5">{property.title}</h2>
+          </div>
+          <button
+            onClick={onClose}
+            aria-label={ar ? 'إغلاق' : 'Close'}
+            className="w-9 h-9 rounded-md border border-line hover:bg-surface-muted flex items-center justify-center text-muted shrink-0 cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Image Gallery */}
+        <div className="bg-surface-muted">
+          <div className="aspect-[16/10] w-full overflow-hidden">
+            <img
+              src={images[safeIdx]}
+              alt={property.title}
+              referrerPolicy="no-referrer"
+              className="w-full h-full object-cover"
+            />
+          </div>
+          {images.length > 1 && (
+            <div className="flex items-center gap-2 p-3 bg-surface border-b border-line overflow-x-auto">
+              {images.map((src, i) => (
+                <button
+                  key={`${src.slice(0, 32)}-${i}`}
+                  onClick={() => setActiveImgIdx(i)}
+                  className={`w-16 h-12 rounded-md overflow-hidden border-2 shrink-0 cursor-pointer transition-opacity ${
+                    i === safeIdx ? 'border-brand' : 'border-transparent opacity-70 hover:opacity-100'
+                  }`}
+                >
+                  <img src={src} alt="" referrerPolicy="no-referrer" className="w-full h-full object-cover" />
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="p-6 space-y-6 flex-1">
+          {/* Price & Status Row */}
+          <div className="flex flex-wrap items-end justify-between gap-4 pb-5 border-b border-line">
+            <div>
+              <span className="block text-xs text-subtle mb-1">
+                {ar ? 'السعر المطلوب' : 'Asking Price'}
+              </span>
+              <div className="font-mono text-3xl font-bold text-ink tabular-nums" dir="ltr">
+                {formatUsd(property.priceUsd)}
+              </div>
+              {showSyp && (
+                <div className="font-mono text-xs text-muted tabular-nums mt-0.5" dir="ltr">
+                  ≈ {formatSyp(property.priceUsd, sypRate)} SYP
+                </div>
+              )}
+            </div>
+
+            <div className="text-end">
+              <span className="block text-xs text-subtle mb-1">
+                {ar ? 'حالة العقار' : 'Listing Status'}
+              </span>
+              <span
+                className={`text-sm font-semibold ${
+                  property.status === 'available'
+                    ? 'text-whatsapp'
+                    : property.status === 'reserved'
+                      ? 'text-lock'
+                      : 'text-subtle'
+                }`}
+              >
+                {STATUS_LABELS[property.status][lang]}
+              </span>
+            </div>
+          </div>
+
+          {/* Ownership Lock Banner */}
+          <div
+            className={`p-4 rounded-lg border flex flex-wrap items-center justify-between gap-3 ${
+              isOwner
+                ? 'bg-brand-surface border-brand/25'
+                : 'bg-lock-surface border-lock/30'
+            }`}
+          >
+            <div className="flex items-start gap-2.5 min-w-0">
+              {isOwner ? (
+                <ShieldCheck className="w-4 h-4 text-brand shrink-0 mt-0.5" />
+              ) : (
+                <Lock className="w-4 h-4 text-lock shrink-0 mt-0.5" />
+              )}
+              <div className="text-xs leading-relaxed">
+                <div className={`font-semibold ${isOwner ? 'text-on-brand-surface' : 'text-on-lock-surface'}`}>
+                  {isOwner
+                    ? ar
+                      ? 'هذا العقار مرتبط ومقفل لصالح مكتبك'
+                      : 'Locked to your office inventory'
+                    : ar
+                      ? `مقفل ومحفوظ لصالح: ${property.ownerOfficeName}`
+                      : `Locked to partner office: ${property.ownerOfficeName}`}
+                </div>
+                <div className="text-muted font-mono mt-0.5" dir="ltr">
+                  {property.ownerHandle} · {property.ownerWhatsapp}
+                </div>
+              </div>
+            </div>
+
+            {!isOwner && (
+              <button
+                onClick={() => openExternalSafe(whatsappUrl)}
+                className="inline-flex items-center gap-2 px-4 py-2 bg-whatsapp hover:bg-whatsapp-hover text-on-whatsapp text-xs font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              >
+                <MessageCircle className="w-4 h-4" />
+                {ar ? 'تواصل عبر واتساب' : 'WhatsApp Office'}
+              </button>
+            )}
+          </div>
+
+          {/* Bordered Spec Tiles */}
+          <div>
+            <h3 className="text-sm font-bold text-ink mb-3">
+              {ar ? 'المواصفات الأساسية' : 'Property Specifications'}
+            </h3>
+            <dl className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm">
+              <div className="bg-canvas border border-line rounded-md p-3">
+                <dt className="text-xs text-subtle">{ar ? 'المساحة' : 'Area'}</dt>
+                <dd className="font-semibold text-ink tabular-nums mt-0.5">
+                  {property.areaSqm} {ar ? 'م²' : 'm²'}
+                </dd>
+              </div>
+              <div className="bg-canvas border border-line rounded-md p-3">
+                <dt className="text-xs text-subtle">{ar ? 'نوع الملكية / الطابو' : 'Deed Type'}</dt>
+                <dd className="font-semibold text-ink mt-0.5">
+                  {DEED_LABELS[property.deedType][lang]}
+                </dd>
+              </div>
+              {typeof property.rooms === 'number' && property.rooms > 0 && (
+                <div className="bg-canvas border border-line rounded-md p-3">
+                  <dt className="text-xs text-subtle">{ar ? 'عدد الغرف' : 'Rooms'}</dt>
+                  <dd className="font-semibold text-ink tabular-nums mt-0.5">{property.rooms}</dd>
+                </div>
+              )}
+              {typeof property.bathrooms === 'number' && property.bathrooms > 0 && (
+                <div className="bg-canvas border border-line rounded-md p-3">
+                  <dt className="text-xs text-subtle">{ar ? 'الحمامات' : 'Bathrooms'}</dt>
+                  <dd className="font-semibold text-ink tabular-nums mt-0.5">{property.bathrooms}</dd>
+                </div>
+              )}
+              {property.floor && (
+                <div className="bg-canvas border border-line rounded-md p-3">
+                  <dt className="text-xs text-subtle">{ar ? 'الطابق' : 'Floor'}</dt>
+                  <dd className="font-semibold text-ink mt-0.5">{property.floor}</dd>
+                </div>
+              )}
+              {typeof property.frontageMeters === 'number' && property.frontageMeters > 0 && (
+                <div className="bg-canvas border border-line rounded-md p-3">
+                  <dt className="text-xs text-subtle">{ar ? 'الواجهة' : 'Frontage'}</dt>
+                  <dd className="font-semibold text-ink tabular-nums mt-0.5">
+                    {property.frontageMeters} {ar ? 'م' : 'm'}
+                  </dd>
+                </div>
+              )}
+            </dl>
+          </div>
+
+          {/* Description */}
+          {property.description && (
+            <div>
+              <h3 className="text-sm font-bold text-ink mb-2">
+                {ar ? 'الوصف والتفاصيل' : 'Description'}
+              </h3>
+              <p className="text-sm text-muted leading-relaxed whitespace-pre-line">
+                {property.description}
+              </p>
+            </div>
+          )}
+
+          {/* Features Checklist */}
+          {property.features && property.features.length > 0 && (
+            <div>
+              <h3 className="text-sm font-bold text-ink mb-3">
+                {ar ? 'المزايا والخدمات' : 'Features & Utilities'}
+              </h3>
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                {property.features.map((feat) => {
+                  const meta = FEATURE_LABELS[feat as PropertyFeatureKey];
+                  return (
+                    <div key={feat} className="flex items-center gap-2 text-xs text-ink">
+                      <CheckCircle2 className="w-4 h-4 text-brand shrink-0" />
+                      <span>{meta ? meta[lang] : feat}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Location & Region Lock */}
+          <div className="pt-4 border-t border-line">
+            <h3 className="text-sm font-bold text-ink mb-2.5 flex items-center gap-1.5">
+              <MapPin className="w-4 h-4 text-brand" />
+              {ar ? 'الموقع والمنطقة' : 'Location & Zone'}
+            </h3>
+            {regionAllowed ? (
+              <div className="p-4 bg-canvas border border-line rounded-lg space-y-2.5">
+                <div className="text-sm font-semibold text-ink">
+                  {regionName} — {property.zoneLabel}
+                </div>
+                {property.addressText && (
+                  <p className="text-xs text-muted leading-relaxed">{property.addressText}</p>
+                )}
+                {property.coordinates && (
+                  <div className="font-mono text-[11px] text-subtle tabular-nums" dir="ltr">
+                    {property.coordinates.lat}, {property.coordinates.lng}
+                  </div>
+                )}
+                <button
+                  onClick={() => openExternalSafe(externalMapUrl)}
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-brand hover:underline cursor-pointer"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  {ar ? 'فتح الموقع التقريبي على OpenStreetMap' : 'Open approximate area on OpenStreetMap'}
+                </button>
+              </div>
+            ) : (
+              <div className="p-4 bg-lock-surface border border-lock/30 rounded-lg text-xs text-on-lock-surface flex items-start gap-2.5">
+                <Lock className="w-4 h-4 text-lock shrink-0 mt-0.5" />
+                <div>
+                  <div className="font-semibold">
+                    {ar ? 'تفاصيل الموقع مقفلة ضمن باقتك الحالية' : 'Exact location locked by your current plan'}
+                  </div>
+                  <p className="mt-0.5">
+                    {ar
+                      ? `منطقة (${regionName}) تتطلب ترقية الباقة عبر الإدارة لعرض الشارع والإحداثيات.`
+                      : `Upgrade via administration to unlock street details and coordinates for ${regionName}.`}
+                  </p>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Owner Controls Card */}
+          {isOwner && (
+            <div className="bg-canvas border border-line rounded-lg p-4 space-y-4">
+              <div>
+                <div className="flex items-center justify-between gap-2 mb-2">
+                  <span className="text-xs font-semibold text-ink">
+                    {ar ? 'إدارة العقار (حصري لمكتبك)' : 'Owner Controls'}
+                  </span>
+                  <span className="text-[11px] text-subtle">
+                    {ar ? 'تحديث الحالة' : 'Status'}
+                  </span>
+                </div>
+                <div className="grid grid-cols-3 gap-1 p-1 bg-surface-muted rounded-md">
+                  {(['available', 'reserved', 'closed'] as PropertyStatus[]).map((st) => (
+                    <button
+                      key={st}
+                      disabled={busy || property.status === st}
+                      onClick={() => void handleStatus(st)}
+                      className={`px-3 py-1.5 text-xs font-medium rounded transition-colors cursor-pointer whitespace-nowrap ${
+                        property.status === st
+                          ? 'bg-surface text-ink border border-line shadow-sm'
+                          : 'text-muted hover:text-ink'
+                      }`}
+                    >
+                      {STATUS_LABELS[st][lang]}
+                    </button>
+                  ))}
+                </div>
+                {property.status === 'closed' && (
+                  <p className="text-[11px] text-subtle mt-2">
+                    {ar
+                      ? 'العقار المغلق مقفل ضد تعديل المواصفات. أعد حالته إلى "متاح" للتعديل.'
+                      : 'Closed listings are locked from detail edits. Reopen as Available to edit specs.'}
+                  </p>
+                )}
+              </div>
+
+              {!confirmDelete ? (
+                <div className="flex flex-wrap items-center gap-3 pt-1">
+                  <button
+                    disabled={busy || property.status === 'closed'}
+                    onClick={() => onEdit(property)}
+                    className="inline-flex items-center gap-2 px-4 py-2 bg-brand hover:bg-brand-hover disabled:opacity-45 text-on-brand text-xs font-semibold rounded-md transition-colors cursor-pointer"
+                  >
+                    <Pencil className="w-3.5 h-3.5" />
+                    {ar ? 'تعديل العقار' : 'Edit Listing'}
+                  </button>
+
+                  <button
+                    disabled={busy}
+                    onClick={() => setConfirmDelete(true)}
+                    className="inline-flex items-center gap-2 px-4 py-2 bg-surface border border-danger/30 text-danger hover:bg-danger-surface text-xs font-semibold rounded-md transition-colors cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    {ar ? 'حذف' : 'Delete'}
+                  </button>
+                </div>
+              ) : (
+                <div className="p-3 rounded-md bg-danger-surface border border-danger/25 flex flex-wrap items-center justify-between gap-3">
+                  <span className="text-xs font-medium text-on-danger-surface">
+                    {ar ? 'هل تريد حذف هذا العقار نهائياً؟' : 'Permanently delete this listing?'}
+                  </span>
+                  <div className="inline-flex items-center gap-2">
+                    <button
+                      disabled={busy}
+                      onClick={() => void handleDelete()}
+                      className="px-3.5 py-1.5 bg-danger text-on-danger text-xs font-semibold rounded-md cursor-pointer"
+                    >
+                      {ar ? 'تأكيد الحذف' : 'Confirm Delete'}
+                    </button>
+                    <button
+                      disabled={busy}
+                      onClick={() => setConfirmDelete(false)}
+                      className="px-3 py-1.5 text-xs text-muted hover:text-ink cursor-pointer"
+                    >
+                      {ar ? 'إلغاء' : 'Cancel'}
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Sticky Bottom WhatsApp Bar */}
+        <div className="sticky bottom-0 bg-surface border-t border-line px-6 py-3.5 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-9 h-9 rounded-md bg-surface-muted border border-line flex items-center justify-center shrink-0">
+              <Building2 className="w-4 h-4 text-muted" />
+            </div>
+            <div className="min-w-0 leading-tight">
+              <div className="text-xs font-semibold text-ink truncate">{property.ownerOfficeName}</div>
+              <div className="font-mono text-[11px] text-subtle truncate" dir="ltr">
+                {property.ownerHandle}
+              </div>
+            </div>
+          </div>
+          <button
+            onClick={() => openExternalSafe(whatsappUrl)}
+            className="inline-flex items-center gap-2 px-5 py-2.5 bg-whatsapp hover:bg-whatsapp-hover text-on-whatsapp text-sm font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <MessageCircle className="w-4 h-4" />
+            {ar ? 'مراسلة واتساب' : 'Press to WhatsApp'}
+          </button>
+        </div>
+      </aside>
+    </div>
+  );
+}
