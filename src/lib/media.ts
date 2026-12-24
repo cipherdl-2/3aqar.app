@@ -6,9 +6,13 @@ import propApartment from '../assets/images/prop_residential_apartment_179796699
 import propShop from '../assets/images/prop_commercial_shop_1797966994372.jpg';
 import propLand from '../assets/images/prop_land_plot_1797966994374.jpg';
 import propVilla from '../assets/images/prop_villa_terrace_1797966994800.jpg';
+import brandEmblem from '../assets/brand/emblem.png';
+import brandLogoFull from '../assets/brand/logo-full.jpg';
 import { PropertyCategory } from '../types';
 
 export const MEDIA = {
+  brandEmblem,
+  brandLogoFull,
   heroArbin,
   marketHeroArbin,
   zoneDamascusHorizon,

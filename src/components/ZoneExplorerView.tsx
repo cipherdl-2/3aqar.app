@@ -37,14 +37,14 @@ export function ZoneExplorerView({
   return (
     <div className="space-y-6 animate-view-in">
       {/* Editorial Expansion Banner */}
-      <div className="relative rounded-xl overflow-hidden border border-line bg-ink min-h-[168px] flex items-end">
+      <div className="relative rounded-xl overflow-hidden border border-line bg-neutral-950 min-h-[168px] flex items-end">
         <img
           src={MEDIA.zoneDamascusHorizon}
           alt={ar ? 'ريف دمشق ودمشق' : 'Rif Dimashq and Damascus skyline'}
           referrerPolicy="no-referrer"
           className="absolute inset-0 w-full h-full object-cover opacity-55"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-ink/85 via-ink/45 to-ink/15" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-black/15" />
         <div className="relative z-10 w-full p-6 flex flex-wrap items-end justify-between gap-4">
           <div className="space-y-1.5 max-w-2xl">
             <h2 className="text-xl font-bold text-white">

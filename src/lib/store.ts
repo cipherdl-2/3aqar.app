@@ -14,6 +14,9 @@ import {
 } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from './firebase';
 import {
+  BuyerRequest,
+  BuyerRequestStatus,
+  BuyerRequestVisibility,
   DeedType,
   Entitlement,
   Office,
@@ -23,6 +26,7 @@ import {
   Property,
   PropertyCategory,
   PropertyCoordinates,
+  PropertyFeatureKey,
   PropertyStatus,
   PropertyVisibility,
   RegionItem,
@@ -475,3 +479,133 @@ export async function createSupportRequest(
     handleFirestoreError(error, OperationType.CREATE, `supportRequests/${docRef.id}`);
   }
 }
+
+/* ============================================================
+   Buyer / Tenant Demand Board (/buyerRequests)
+   ============================================================ */
+
+export async function fetchNetworkBuyerRequests(): Promise<BuyerRequest[]> {
+  const path = 'buyerRequests';
+  try {
+    const q = query(
+      collection(db, 'buyerRequests'),
+      where('visibility', '==', 'network'),
+      limit(120),
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<BuyerRequest, 'id'>) }));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
+export async function fetchMyBuyerRequests(uid: string): Promise<BuyerRequest[]> {
+  const path = 'buyerRequests';
+  try {
+    const q = query(
+      collection(db, 'buyerRequests'),
+      where('ownerUid', '==', uid),
+      limit(120),
+    );
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<BuyerRequest, 'id'>) }));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, path);
+  }
+}
+
+export interface SaveBuyerRequestInput {
+  visibility: BuyerRequestVisibility;
+  status: BuyerRequestStatus;
+  category: PropertyCategory;
+  transactionType: TransactionType;
+  regionId: string;
+  zoneNotes: string;
+  minPriceUsd: number;
+  maxPriceUsd: number;
+  minAreaSqm: number;
+  minRooms?: number;
+  preferredDeeds: DeedType[];
+  requiredFeatures: PropertyFeatureKey[];
+  notes: string;
+}
+
+function generateDemandRefCode(regionId: string): string {
+  const prefix = regionId.slice(0, 3).toUpperCase().replace(/[^A-Z]/g, 'X') || 'SY';
+  const rand = Math.random().toString(36).slice(2, 6).toUpperCase();
+  return `REQ-${prefix}-${rand}`;
+}
+
+export async function createBuyerRequest(
+  office: Office,
+  input: SaveBuyerRequestInput,
+): Promise<BuyerRequest> {
+  const docRef = doc(collection(db, 'buyerRequests'));
+  const refCode = generateDemandRefCode(input.regionId);
+  const minP = Math.max(0, Math.min(1000000000, Number(input.minPriceUsd) || 0));
+  const maxP = Math.max(minP, Math.min(1000000000, Number(input.maxPriceUsd) || minP));
+
+  const payload: Record<string, unknown> = {
+    refCode,
+    ownerUid: office.ownerUid,
+    ownerOfficeId: office.id,
+    ownerOfficeName: office.officeName.trim().slice(0, 100),
+    ownerHandle: office.handle,
+    ownerWhatsapp: office.whatsappNumber.slice(0, 20),
+    visibility: input.visibility,
+    status: input.status,
+    category: input.category,
+    transactionType: input.transactionType,
+    regionId: input.regionId.trim().slice(0, 40),
+    zoneNotes: input.zoneNotes.trim().slice(0, 160),
+    minPriceUsd: minP,
+    maxPriceUsd: maxP,
+    minAreaSqm: Math.max(0, Math.min(10000000, Number(input.minAreaSqm) || 0)),
+    preferredDeeds: input.preferredDeeds.slice(0, 6),
+    requiredFeatures: input.requiredFeatures.slice(0, 12),
+    notes: input.notes.trim().slice(0, 1000),
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+
+  if (typeof input.minRooms === 'number' && Number.isFinite(input.minRooms) && input.minRooms > 0) {
+    payload.minRooms = Math.min(100, Math.round(input.minRooms));
+  }
+
+  try {
+    await setDoc(docRef, payload);
+    return {
+      id: docRef.id,
+      ...(payload as Omit<BuyerRequest, 'id'>),
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, `buyerRequests/${docRef.id}`);
+  }
+}
+
+export async function updateBuyerRequestStatus(
+  requestId: string,
+  status: BuyerRequestStatus,
+): Promise<void> {
+  const path = `buyerRequests/${requestId}`;
+  try {
+    await updateDoc(doc(db, 'buyerRequests', requestId), {
+      status,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+}
+
+export async function deleteBuyerRequest(requestId: string): Promise<void> {
+  const path = `buyerRequests/${requestId}`;
+  try {
+    await deleteDoc(doc(db, 'buyerRequests', requestId));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+

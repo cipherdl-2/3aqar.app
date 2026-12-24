@@ -147,3 +147,8 @@ export function getEffectiveMaxListings(
   const tier: PlanTier = entitlement?.planTier || 'trial';
   return getPlanByTier(plans, tier).maxListings;
 }
+
+export function isUnlimitedCap(tier: PlanTier, limit: number): boolean {
+  return tier === 'enterprise' || limit >= 999;
+}
+

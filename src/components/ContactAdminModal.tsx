@@ -201,7 +201,7 @@ export function ContactAdminModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/40 backdrop-blur-[2px] animate-backdrop-in"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-[2px] animate-backdrop-in"
       onClick={onClose}
       role="dialog"
       aria-modal="true"

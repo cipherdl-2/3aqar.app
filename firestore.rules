@@ -275,6 +275,43 @@ service cloud.firestore {
         data.sortOrder is number;
     }
 
+    function isValidBuyerRequest(data) {
+      return data.keys().hasAll([
+          'refCode', 'ownerUid', 'ownerOfficeId', 'ownerOfficeName', 'ownerHandle',
+          'ownerWhatsapp', 'visibility', 'status', 'category', 'transactionType',
+          'regionId', 'zoneNotes', 'minPriceUsd', 'maxPriceUsd', 'minAreaSqm',
+          'preferredDeeds', 'requiredFeatures', 'notes', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'refCode', 'ownerUid', 'ownerOfficeId', 'ownerOfficeName', 'ownerHandle',
+          'ownerWhatsapp', 'visibility', 'status', 'category', 'transactionType',
+          'regionId', 'zoneNotes', 'minPriceUsd', 'maxPriceUsd', 'minAreaSqm',
+          'minRooms', 'preferredDeeds', 'requiredFeatures', 'notes',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.refCode is string && data.refCode.size() >= 4 && data.refCode.size() <= 32 &&
+        data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+        data.ownerOfficeId is string && data.ownerOfficeId == data.ownerUid &&
+        data.ownerOfficeName is string && data.ownerOfficeName.size() >= 2 && data.ownerOfficeName.size() <= 100 &&
+        data.ownerHandle is string && data.ownerHandle.size() >= 13 && data.ownerHandle.size() <= 44 &&
+        data.ownerWhatsapp is string && data.ownerWhatsapp.size() >= 8 && data.ownerWhatsapp.size() <= 20 &&
+        data.visibility in ['network', 'private'] &&
+        data.status in ['open', 'matched', 'closed'] &&
+        data.category in ['residential', 'commercial', 'land'] &&
+        data.transactionType in ['sale', 'lease'] &&
+        data.regionId is string && data.regionId.size() >= 2 && data.regionId.size() <= 40 &&
+        data.zoneNotes is string && data.zoneNotes.size() <= 160 &&
+        data.minPriceUsd is number && data.minPriceUsd >= 0 && data.minPriceUsd <= 1000000000 &&
+        data.maxPriceUsd is number && data.maxPriceUsd >= data.minPriceUsd && data.maxPriceUsd <= 1000000000 &&
+        data.minAreaSqm is number && data.minAreaSqm >= 0 && data.minAreaSqm <= 10000000 &&
+        isOptionalNumber(data, 'minRooms', 0, 100) &&
+        isStringList(data.preferredDeeds, 6) &&
+        isStringList(data.requiredFeatures, 12) &&
+        data.notes is string && data.notes.size() <= 1000 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
     // ---------- Collection Rules ----------
 
     // Health check ping document
@@ -473,6 +510,51 @@ service cloud.firestore {
         isValidId(regionId) &&
         isValidRegion(incoming(), regionId);
       allow delete: if isAdmin();
+    }
+
+    // Buyer / tenant demand requests — shared network or owner-private
+    match /buyerRequests/{requestId} {
+      allow get: if isValidId(requestId) && isVerifiedEmail() && (
+        existing().visibility == 'network' ||
+        isOwnerUid(existing().ownerUid) ||
+        isAdmin()
+      );
+      allow list: if isVerifiedEmail() && (
+        resource.data.visibility == 'network' ||
+        resource.data.ownerUid == request.auth.uid ||
+        isAdmin()
+      );
+      allow create: if isVerifiedEmail() &&
+        isValidId(requestId) &&
+        isValidBuyerRequest(incoming()) &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().ownerOfficeId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/offices/$(request.auth.uid));
+      allow update: if isVerifiedEmail() &&
+        isValidId(requestId) &&
+        isValidBuyerRequest(incoming()) &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().ownerOfficeId == existing().ownerOfficeId &&
+        incoming().refCode == existing().refCode &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() || (
+            isOwnerUid(existing().ownerUid) && (
+              incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) ||
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'ownerOfficeName', 'ownerWhatsapp', 'visibility', 'status',
+                'category', 'transactionType', 'regionId', 'zoneNotes',
+                'minPriceUsd', 'maxPriceUsd', 'minAreaSqm', 'minRooms',
+                'preferredDeeds', 'requiredFeatures', 'notes', 'updatedAt'
+              ])
+            )
+          )
+        );
+      allow delete: if isValidId(requestId) && isVerifiedEmail() && (
+        isOwnerUid(existing().ownerUid) || isAdmin()
+      );
     }
   }
 }

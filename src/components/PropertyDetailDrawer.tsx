@@ -1,8 +1,11 @@
 import React, { useState } from 'react';
 import {
   AlertTriangle,
+  Bookmark,
   Building2,
+  Calculator,
   CheckCircle2,
+  Columns3,
   ExternalLink,
   EyeOff,
   Flag,
@@ -11,8 +14,12 @@ import {
   MapPin,
   MessageCircle,
   Pencil,
+  Share2,
   ShieldCheck,
+  Sun,
   Trash2,
+  TrendingDown,
+  TrendingUp,
   X,
 } from 'lucide-react';
 import {
@@ -43,6 +50,11 @@ import {
   isRegionAllowed,
   openExternalSafe,
 } from '../lib/utils';
+import {
+  computeOffGridReadiness,
+  FairValueComparison,
+  getPricePerSqm,
+} from '../lib/marketTools';
 
 interface PropertyDetailDrawerProps {
   property: Property | null;
@@ -52,6 +64,13 @@ interface PropertyDetailDrawerProps {
   regions: RegionItem[];
   showSyp: boolean;
   sypRate: number;
+  isSaved: boolean;
+  isCompared: boolean;
+  fairValue?: FairValueComparison | null;
+  onToggleSave: (propertyId: string) => void;
+  onToggleCompare: (propertyId: string) => void;
+  onOpenBrochure: (property: Property) => void;
+  onOpenCalculator: (property: Property) => void;
   onClose: () => void;
   onEdit: (property: Property) => void;
   onChangeStatus: (property: Property, status: PropertyStatus) => Promise<void>;
@@ -67,6 +86,13 @@ export function PropertyDetailDrawer({
   regions,
   showSyp,
   sypRate,
+  isSaved,
+  isCompared,
+  fairValue,
+  onToggleSave,
+  onToggleCompare,
+  onOpenBrochure,
+  onOpenCalculator,
   onClose,
   onEdit,
   onChangeStatus,
@@ -111,9 +137,11 @@ export function PropertyDetailDrawer({
 
   const whatsappUrl = buildWhatsappUrl(property, currentOffice, lang, regions);
   const externalMapUrl = buildExternalMapSearchUrl(property, regions);
+  const psm = getPricePerSqm(property);
+  const offGrid = computeOffGridReadiness(property);
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-ink/45 backdrop-blur-[1px] animate-backdrop-in">
+    <div className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-[1px] animate-backdrop-in">
       <div className="absolute inset-0" onClick={onClose} aria-hidden="true" />
       <aside
         role="dialog"
@@ -178,11 +206,10 @@ export function PropertyDetailDrawer({
               <div className="font-mono text-3xl font-bold text-ink tabular-nums" dir="ltr">
                 {formatUsd(property.priceUsd)}
               </div>
-              {showSyp && (
-                <div className="font-mono text-xs text-muted tabular-nums mt-0.5" dir="ltr">
-                  ≈ {formatSyp(property.priceUsd, sypRate)} SYP
-                </div>
-              )}
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 mt-1 font-mono text-xs text-muted tabular-nums" dir="ltr">
+                {showSyp && <span>≈ {formatSyp(property.priceUsd, sypRate)} SYP</span>}
+                {psm && <span className="text-brand font-semibold">{formatUsd(Math.round(psm))}/m²</span>}
+              </div>
             </div>
 
             <div className="text-end">
@@ -200,6 +227,119 @@ export function PropertyDetailDrawer({
               >
                 {STATUS_LABELS[property.status][lang]}
               </span>
+            </div>
+          </div>
+
+          {/* Quick Syrian-Market Actions Strip */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <button
+              type="button"
+              onClick={() => onToggleSave(property.id)}
+              className={`h-9 px-2.5 rounded-md border text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                isSaved
+                  ? 'bg-brand border-brand text-on-brand'
+                  : 'bg-canvas border-line text-ink hover:border-brand/50'
+              }`}
+            >
+              <Bookmark className={`w-3.5 h-3.5 ${isSaved ? 'fill-current' : ''}`} />
+              {isSaved ? (ar ? 'محفوظ' : 'Saved') : ar ? 'حفظ' : 'Save'}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onToggleCompare(property.id)}
+              className={`h-9 px-2.5 rounded-md border text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
+                isCompared
+                  ? 'bg-brand border-brand text-on-brand'
+                  : 'bg-canvas border-line text-ink hover:border-brand/50'
+              }`}
+            >
+              <Columns3 className="w-3.5 h-3.5" />
+              {isCompared ? (ar ? 'بالمقارنة' : 'Comparing') : ar ? 'مقارنة' : 'Compare'}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onOpenBrochure(property)}
+              className="h-9 px-2.5 rounded-md border border-line bg-canvas hover:border-brand/50 text-ink text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+            >
+              <Share2 className="w-3.5 h-3.5 text-brand" />
+              {ar ? 'بروشور' : 'Brochure'}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onOpenCalculator(property)}
+              className="h-9 px-2.5 rounded-md border border-line bg-canvas hover:border-brand/50 text-ink text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+            >
+              <Calculator className="w-3.5 h-3.5 text-brand" />
+              {ar ? 'حاسبة العمولة' : 'Commission'}
+            </button>
+          </div>
+
+          {/* Fair-Value Zone Benchmark & Off-Grid Utility Readiness */}
+          <div className="grid sm:grid-cols-2 gap-3">
+            <div className="p-3.5 rounded-lg bg-canvas border border-line space-y-1.5">
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <span className="font-semibold text-ink">
+                  {ar ? 'تقييم سعر المتر في المنطقة' : 'Zone Fair-Value Check'}
+                </span>
+                {fairValue && (
+                  <span
+                    className={`inline-flex items-center gap-0.5 font-mono text-[11px] font-bold ${
+                      fairValue.band === 'below'
+                        ? 'text-whatsapp'
+                        : fairValue.band === 'above'
+                          ? 'text-lock'
+                          : 'text-brand'
+                    }`}
+                    dir="ltr"
+                  >
+                    {fairValue.band === 'below' ? (
+                      <TrendingDown className="w-3.5 h-3.5" />
+                    ) : fairValue.band === 'above' ? (
+                      <TrendingUp className="w-3.5 h-3.5" />
+                    ) : null}
+                    {fairValue.diffPct > 0 ? `+${Math.round(fairValue.diffPct)}%` : `${Math.round(fairValue.diffPct)}%`}
+                  </span>
+                )}
+              </div>
+              {fairValue ? (
+                <p className="text-[11px] text-muted leading-relaxed">
+                  {ar
+                    ? `وسيط ${regionName} (${CATEGORY_LABELS[property.category].ar}): ${formatUsd(Math.round(fairValue.zoneMedianPerSqm))}/م² من ${fairValue.sampleCount} عروض حية.`
+                    : `${regionName} ${CATEGORY_LABELS[property.category].en} median: ${formatUsd(Math.round(fairValue.zoneMedianPerSqm))}/m² (${fairValue.sampleCount} live listings).`}
+                </p>
+              ) : (
+                <p className="text-[11px] text-subtle leading-relaxed">
+                  {ar
+                    ? 'عينة غير كافية للمقارنة حالياً (يلزم عرضان على الأقل في نفس المنطقة والفئة).'
+                    : 'Insufficient live peers yet (requires at least 2 listings in the same zone & category).'}
+                </p>
+              )}
+            </div>
+
+            <div className="p-3.5 rounded-lg bg-canvas border border-line space-y-2">
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <span className="font-semibold text-ink inline-flex items-center gap-1.5">
+                  <Sun className="w-3.5 h-3.5 text-brand" />
+                  {ar ? 'جاهزية الطاقة والمياه' : 'Off-Grid Readiness'}
+                </span>
+                <span className="font-mono font-bold text-brand tabular-nums">{offGrid.score}%</span>
+              </div>
+              <div className="h-1.5 w-full rounded-full bg-surface-muted overflow-hidden">
+                <div
+                  className="h-full bg-brand rounded-full transition-all duration-300"
+                  style={{ width: `${offGrid.score}%` }}
+                />
+              </div>
+              <div className="text-[11px] text-subtle">
+                {offGrid.present.length > 0
+                  ? offGrid.present.map((k) => FEATURE_LABELS[k][lang]).join(' · ')
+                  : ar
+                    ? 'لم تُسجّل خدمات طاقة أو مياه إضافية بعد'
+                    : 'No off-grid utilities recorded yet'}
+              </div>
             </div>
           </div>
 

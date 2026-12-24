@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { User } from 'firebase/auth';
-import { Building2, Check, Globe, Lock, LogOut, ShieldCheck, X } from 'lucide-react';
+import { Building2, Check, Globe, Lock, LogOut, Palette, ShieldCheck, X } from 'lucide-react';
 import { Language, Office, RegionItem } from '../types';
 import { MEDIA } from '../lib/media';
 import { APP_VERSION } from '../lib/i18n';
@@ -12,6 +12,7 @@ import { parseFirestoreErrorMessage } from '../lib/firebase';
 interface AuthGateProps {
   lang: Language;
   onToggleLang: () => void;
+  onOpenAppearance: () => void;
   user: User | null;
   authLoading: boolean;
   onSignIn: () => Promise<void>;
@@ -23,6 +24,7 @@ interface AuthGateProps {
 export function AuthGate({
   lang,
   onToggleLang,
+  onOpenAppearance,
   user,
   authLoading,
   onSignIn,
@@ -164,9 +166,11 @@ export function AuthGate({
       {/* Clean 3-zone top bar */}
       <header className="h-16 px-6 lg:px-10 bg-surface border-b border-line flex items-center justify-between gap-8 shrink-0">
         <div className="flex items-center gap-2.5 shrink-0">
-          <div className="w-8 h-8 rounded-md bg-brand text-on-brand flex items-center justify-center shrink-0">
-            <Building2 className="w-4 h-4" />
-          </div>
+          <img
+            src={MEDIA.brandEmblem}
+            alt={ar ? 'شعار عقاري عندك' : '3aqar.app icon'}
+            className="w-8 h-8 rounded-md object-cover border border-ink/15 shrink-0"
+          />
           <div className="leading-tight">
             <div className="text-base font-bold text-ink whitespace-nowrap font-[var(--font-display)]">
               {ar ? 'عقاري عندك' : '3aqar.app'}
@@ -187,10 +191,19 @@ export function AuthGate({
           </span>
         </nav>
 
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={onOpenAppearance}
+            title={ar ? 'المظهر والألوان' : 'Appearance & Accent'}
+            aria-label={ar ? 'المظهر والألوان' : 'Appearance & Accent'}
+            className="w-9 h-9 inline-flex items-center justify-center text-ink bg-surface border border-line rounded-md hover:bg-surface-muted hover:border-brand/50 transition-colors cursor-pointer"
+          >
+            <Palette className="w-4 h-4 text-brand" />
+          </button>
           <button
             onClick={onToggleLang}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-ink bg-surface border border-line rounded-md hover:bg-surface-muted transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 h-9 text-xs font-medium text-ink bg-surface border border-line rounded-md hover:bg-surface-muted transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Globe className="w-3.5 h-3.5 text-muted" />
             {ar ? 'English' : 'العربية'}
@@ -200,21 +213,23 @@ export function AuthGate({
 
       <main className="flex-1 grid lg:grid-cols-12 items-stretch">
         {/* Visual Architectural Side */}
-        <section className="lg:col-span-7 relative min-h-[300px] lg:min-h-[calc(100vh-4rem)] overflow-hidden bg-ink flex flex-col justify-between p-8 lg:p-14">
+        <section className="lg:col-span-7 relative min-h-[300px] lg:min-h-[calc(100vh-4rem)] overflow-hidden bg-neutral-950 flex flex-col justify-between p-8 lg:p-14">
           <img
             src={MEDIA.heroArbin}
             alt={ar ? 'واجهة معمارية سكنية وتجارية حديثة في ريف دمشق' : 'Modern residential and commercial limestone street in Rif Dimashq'}
             referrerPolicy="no-referrer"
-            className="absolute inset-0 w-full h-full object-cover object-center opacity-85"
+            className="absolute inset-0 w-full h-full object-cover object-center opacity-80"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-ink/95 via-ink/55 to-ink/30" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/55 to-black/30" />
 
           {/* Top hero bar */}
           <div className="relative z-10 flex flex-wrap items-center justify-between gap-3">
             <div className="inline-flex items-center gap-2.5">
-              <div className="w-10 h-10 rounded-md bg-brand text-on-brand flex items-center justify-center shrink-0">
-                <Building2 className="w-5 h-5" />
-              </div>
+              <img
+                src={MEDIA.brandEmblem}
+                alt={ar ? 'شعار عقاري عندك' : '3aqar.app icon'}
+                className="w-10 h-10 rounded-lg object-cover border border-white/25 shrink-0 shadow-sm"
+              />
               <div className="text-white leading-tight">
                 <div className="text-base font-bold font-[var(--font-display)]">
                   {ar ? 'عقاري عندك' : '3aqar.app'}
@@ -301,6 +316,24 @@ export function AuthGate({
               </div>
             ) : !user ? (
               <div className="space-y-6">
+                <div className="flex items-center gap-4 pb-5 border-b border-line">
+                  <img
+                    src={MEDIA.brandLogoFull}
+                    alt={ar ? 'عقاري عندك — 3aqar.app' : '3aqar.app full logo'}
+                    className="w-24 h-24 rounded-xl object-cover border border-line shadow-sm shrink-0"
+                  />
+                  <div className="space-y-1 min-w-0">
+                    <div className="text-lg font-bold text-ink font-[var(--font-display)]">
+                      {ar ? 'عقاري عندك' : '3aqar.app'}
+                    </div>
+                    <div className="font-mono text-xs text-brand tabular-nums" dir="ltr">
+                      3aqar.app · v{APP_VERSION}
+                    </div>
+                    <div className="text-xs text-subtle">
+                      {ar ? 'تطبيق المكاتب العقارية' : 'Real Estate Office Network'}
+                    </div>
+                  </div>
+                </div>
                 <div className="space-y-2">
                   <h2 className="text-2xl font-bold text-ink">
                     {ar ? 'تسجيل دخول المكتب' : 'Office Sign In'}

@@ -3,9 +3,13 @@ import { onAuthStateChanged, signInWithPopup, signOut, User } from 'firebase/aut
 import {
   AlertTriangle,
   ArrowUpRight,
+  BarChart3,
+  Bookmark,
   Building2,
+  Columns3,
   CreditCard,
   EyeOff,
+  FileText,
   Globe,
   Headphones,
   History,
@@ -17,11 +21,13 @@ import {
   Megaphone,
   Menu,
   MessageCircle,
+  Palette,
   Plus,
   RefreshCw,
   Search,
   ShieldCheck,
   SlidersHorizontal,
+  Sparkles,
   Users,
   X,
 } from 'lucide-react';
@@ -30,8 +36,10 @@ import {
   createProperty,
   deleteProperty,
   fetchEntitlement,
+  fetchMyBuyerRequests,
   fetchMyProperties,
   fetchMySupportRequests,
+  fetchNetworkBuyerRequests,
   fetchNetworkOffices,
   fetchNetworkProperties,
   fetchOffice,
@@ -44,6 +52,8 @@ import {
 } from './lib/store';
 import {
   AppView,
+  BuyerRequest,
+  CommissionPrefill,
   ContactAdminContext,
   DeedType,
   Entitlement,
@@ -69,7 +79,12 @@ import {
   STATUS_LABELS,
   TRANSACTION_LABELS,
 } from './lib/i18n';
-import { DEFAULT_PLANS, getEffectiveVisibleMarketLimit, getPlanByTier } from './lib/plans';
+import {
+  DEFAULT_PLANS,
+  getEffectiveVisibleMarketLimit,
+  getPlanByTier,
+  isUnlimitedCap,
+} from './lib/plans';
 import { MEDIA } from './lib/media';
 import { DEFAULT_REGIONS, getRegionLabel } from './lib/regions';
 import {
@@ -81,15 +96,30 @@ import {
   isRegionAllowed,
   openExternalSafe,
 } from './lib/utils';
+import {
+  AccentColor,
+  applyThemeToDocument,
+  readStoredAccentColor,
+  readStoredThemeMode,
+  ThemeMode,
+} from './lib/theme';
+import { computeFairValue } from './lib/marketTools';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { AuthGate } from './components/AuthGate';
+import { AppearanceModal } from './components/AppearanceModal';
 import { PropertyCard } from './components/PropertyCard';
 import { PropertyDetailDrawer } from './components/PropertyDetailDrawer';
 import { PropertyFormModal } from './components/PropertyFormModal';
 import { ContactAdminModal } from './components/ContactAdminModal';
+import { CompareModal } from './components/CompareModal';
+import { BrochureModal } from './components/BrochureModal';
+import { DigestModal } from './components/DigestModal';
+import { BuyerDemandsView } from './components/BuyerDemandsView';
+import { MarketInsightsAndToolsView } from './components/MarketInsightsAndToolsView';
 import { ZoneExplorerView } from './components/ZoneExplorerView';
 import { OfficesDirectoryView } from './components/OfficesDirectoryView';
 import { ChangelogView, PlansView } from './components/PlansAndChangelogViews';
+import { CapValue, getTierVisuals } from './components/TierVisuals';
 
 const DEFAULT_FILTERS: MarketFilters = {
   search: '',
@@ -102,6 +132,7 @@ const DEFAULT_FILTERS: MarketFilters = {
   minRooms: '',
   features: [],
   deedType: 'all',
+  onlySaved: false,
   viewMode: 'grid',
 };
 
@@ -117,8 +148,19 @@ function readPref<T>(key: string, fallback: T): T {
 
 function WorkspaceApp() {
   const [lang, setLang] = useState<Language>(() => readPref<Language>('aqar_lang', 'ar'));
+  const [themeMode, setThemeMode] = useState<ThemeMode>(() => readStoredThemeMode());
+  const [accentColor, setAccentColor] = useState<AccentColor>(() => readStoredAccentColor());
+  const [appearanceOpen, setAppearanceOpen] = useState(false);
+
   const [showSyp, setShowSyp] = useState<boolean>(() => readPref<boolean>('aqar_show_syp', true));
   const [sypRate, setSypRate] = useState<number>(() => readPref<number>('aqar_syp_rate', 11500));
+
+  const [favoriteIds, setFavoriteIds] = useState<string[]>(() => readPref<string[]>('aqar_favorites', []));
+  const [compareIds, setCompareIds] = useState<string[]>(() => readPref<string[]>('aqar_compare_ids', []));
+  const [compareOpen, setCompareOpen] = useState(false);
+  const [digestOpen, setDigestOpen] = useState(false);
+  const [brochureProperty, setBrochureProperty] = useState<Property | null>(null);
+  const [commissionPrefill, setCommissionPrefill] = useState<CommissionPrefill | null>(null);
 
   const [authReady, setAuthReady] = useState(false);
   const [user, setUser] = useState<User | null>(null);
@@ -133,6 +175,8 @@ function WorkspaceApp() {
   const [loadingRequests, setLoadingRequests] = useState(false);
   const [networkProperties, setNetworkProperties] = useState<Property[]>([]);
   const [myProperties, setMyProperties] = useState<Property[]>([]);
+  const [networkDemands, setNetworkDemands] = useState<BuyerRequest[]>([]);
+  const [myDemands, setMyDemands] = useState<BuyerRequest[]>([]);
   const [offices, setOffices] = useState<Office[]>([]);
   const [dataLoading, setDataLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -172,6 +216,19 @@ function WorkspaceApp() {
     localStorage.setItem('aqar_lang', JSON.stringify(lang));
   }, [lang]);
 
+  // Sync AMOLED/Dark/Light mode and accent color
+  useEffect(() => {
+    applyThemeToDocument(themeMode, accentColor);
+  }, [themeMode, accentColor]);
+
+  useEffect(() => {
+    localStorage.setItem('aqar_favorites', JSON.stringify(favoriteIds));
+  }, [favoriteIds]);
+
+  useEffect(() => {
+    localStorage.setItem('aqar_compare_ids', JSON.stringify(compareIds));
+  }, [compareIds]);
+
   useEffect(() => {
     localStorage.setItem('aqar_show_syp', JSON.stringify(showSyp));
   }, [showSyp]);
@@ -179,6 +236,45 @@ function WorkspaceApp() {
   useEffect(() => {
     localStorage.setItem('aqar_syp_rate', JSON.stringify(sypRate));
   }, [sypRate]);
+
+  const toggleSaveProperty = useCallback(
+    (propertyId: string) => {
+      setFavoriteIds((prev) => {
+        const exists = prev.includes(propertyId);
+        notify(
+          exists
+            ? ar
+              ? 'تمت الإزالة من المفضلة.'
+              : 'Removed from shortlist.'
+            : ar
+              ? 'تم الحفظ في المفضلة.'
+              : 'Saved to shortlist.',
+        );
+        return exists ? prev.filter((id) => id !== propertyId) : [...prev, propertyId];
+      });
+    },
+    [ar, notify],
+  );
+
+  const toggleCompareProperty = useCallback(
+    (propertyId: string) => {
+      setCompareIds((prev) => {
+        if (prev.includes(propertyId)) {
+          return prev.filter((id) => id !== propertyId);
+        }
+        if (prev.length >= 3) {
+          notify(
+            ar
+              ? 'يمكنك مقارنة 3 عقارات كحد أقصى في الوقت نفسه.'
+              : 'You can compare up to 3 listings at once.',
+          );
+          return prev;
+        }
+        return [...prev, propertyId];
+      });
+    },
+    [ar, notify],
+  );
 
   useEffect(() => {
     void testConnection();
@@ -193,6 +289,8 @@ function WorkspaceApp() {
         setSupportRequests([]);
         setNetworkProperties([]);
         setMyProperties([]);
+        setNetworkDemands([]);
+        setMyDemands([]);
         setOffices([]);
         return;
       }
@@ -222,6 +320,21 @@ function WorkspaceApp() {
     }
   }, []);
 
+  const refreshBuyerRequests = useCallback(async (uid: string) => {
+    try {
+      const [netReqs, ownReqs] = await Promise.all([
+        fetchNetworkBuyerRequests(),
+        fetchMyBuyerRequests(uid),
+      ]);
+      netReqs.sort((a, b) => getTimestampMs(b.createdAt) - getTimestampMs(a.createdAt));
+      ownReqs.sort((a, b) => getTimestampMs(b.createdAt) - getTimestampMs(a.createdAt));
+      setNetworkDemands(netReqs);
+      setMyDemands(ownReqs);
+    } catch {
+      // Keep UI functional while new Firestore rules settle
+    }
+  }, []);
+
   const refreshAllData = useCallback(async (currentOffice: Office) => {
     setDataLoading(true);
     setLoadError(null);
@@ -248,12 +361,13 @@ function WorkspaceApp() {
         setSypRate(settingsDoc.defaultSypRate);
       }
       void refreshSupportRequests(currentOffice.ownerUid);
+      void refreshBuyerRequests(currentOffice.ownerUid);
     } catch (err) {
       setLoadError(parseFirestoreErrorMessage(err));
     } finally {
       setDataLoading(false);
     }
-  }, [refreshSupportRequests]);
+  }, [refreshSupportRequests, refreshBuyerRequests]);
 
   useEffect(() => {
     if (office) {
@@ -315,6 +429,7 @@ function WorkspaceApp() {
         if (regionObj && !isRegionAllowed(regionObj, entitlement) && p.ownerUid !== office?.ownerUid) {
           return false;
         }
+        if (filters.onlySaved && !favoriteIds.includes(p.id)) return false;
         if (filters.category !== 'all' && p.category !== filters.category) return false;
         if (filters.transactionType !== 'all' && p.transactionType !== filters.transactionType) return false;
         if (filters.regionId !== 'all' && p.regionId !== filters.regionId) return false;
@@ -344,7 +459,7 @@ function WorkspaceApp() {
         return true;
       });
     },
-    [filters, regions, entitlement, office],
+    [filters, regions, entitlement, office, favoriteIds],
   );
 
   const filteredMarket = useMemo(
@@ -405,23 +520,63 @@ function WorkspaceApp() {
     }));
   };
 
+  const allAccessibleListings = useMemo(() => {
+    const map = new Map<string, Property>();
+    for (const p of myProperties) map.set(p.id, p);
+    for (const p of networkProperties) {
+      if (p.moderationStatus === 'hidden' && p.ownerUid !== office?.ownerUid) continue;
+      if (!map.has(p.id)) map.set(p.id, p);
+    }
+    return Array.from(map.values());
+  }, [myProperties, networkProperties, office]);
+
+  const fairValueMap = useMemo(() => {
+    const map = new Map<string, ReturnType<typeof computeFairValue>>();
+    for (const p of allAccessibleListings) {
+      map.set(p.id, computeFairValue(p, allAccessibleListings));
+    }
+    return map;
+  }, [allAccessibleListings]);
+
+  const compareItems = useMemo(
+    () =>
+      compareIds
+        .map((id) => allAccessibleListings.find((p) => p.id === id))
+        .filter((p): p is Property => Boolean(p)),
+    [compareIds, allAccessibleListings],
+  );
+
   if (!authReady || officeLoading || !user || !office) {
     return (
-      <AuthGate
-        lang={lang}
-        onToggleLang={() => setLang((prev) => (prev === 'ar' ? 'en' : 'ar'))}
-        user={user}
-        authLoading={!authReady || officeLoading}
-        onSignIn={handleSignIn}
-        onSignOut={handleSignOut}
-        onOfficeCreated={(created) => setOffice(created)}
-        regions={regions}
-      />
+      <>
+        <AuthGate
+          lang={lang}
+          onToggleLang={() => setLang((prev) => (prev === 'ar' ? 'en' : 'ar'))}
+          onOpenAppearance={() => setAppearanceOpen(true)}
+          user={user}
+          authLoading={!authReady || officeLoading}
+          onSignIn={handleSignIn}
+          onSignOut={handleSignOut}
+          onOfficeCreated={(created) => setOffice(created)}
+          regions={regions}
+        />
+        <AppearanceModal
+          open={appearanceOpen}
+          lang={lang}
+          themeMode={themeMode}
+          accentColor={accentColor}
+          onChangeMode={setThemeMode}
+          onChangeAccent={setAccentColor}
+          onClose={() => setAppearanceOpen(false)}
+        />
+      </>
     );
   }
 
   const navItems: { id: AppView; labelAr: string; labelEn: string; icon: React.ComponentType<{ className?: string }> }[] = [
     { id: 'market', labelAr: 'السوق المشترك', labelEn: 'Market Feed', icon: LayoutGrid },
+    { id: 'demands', labelAr: 'طلبات المشترين', labelEn: 'Buyer Demands', icon: Sparkles },
+    { id: 'tools', labelAr: 'المؤشر والأدوات', labelEn: 'Benchmarks & Tools', icon: BarChart3 },
     { id: 'zones', labelAr: 'خريطة المناطق', labelEn: 'Zones Explorer', icon: MapPin },
     { id: 'my-office', labelAr: 'عقارات مكتبي', labelEn: 'My Office', icon: Building2 },
     { id: 'offices', labelAr: 'المكاتب الشريكة', labelEn: 'Partner Offices', icon: Users },
@@ -433,6 +588,9 @@ function WorkspaceApp() {
   const displayProperties = activeView === 'my-office' ? filteredMyOffice : marketCapResult.cappedList;
   const selectableTowns = regions.filter((r) => r.level === 'town' || r.id === 'damascus');
   const currentPlan = getPlanByTier(plans, entitlement?.planTier || 'trial');
+  const currentTierMeta = getTierVisuals(currentPlan.id);
+  const TierIcon = currentTierMeta.icon;
+  const isMarketUnlimited = isUnlimitedCap(currentPlan.id, effectiveVisibleLimit);
   const announcementText = ar ? platformSettings?.announcementAr?.trim() : platformSettings?.announcementEn?.trim();
   const openTicketsCount = supportRequests.filter((r) => r.status === 'open' || r.status === 'in_review').length;
 
@@ -445,9 +603,11 @@ function WorkspaceApp() {
     <div className="flex flex-col h-full">
       <div className="h-16 px-5 border-b border-line flex items-center justify-between gap-2 shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-8 h-8 rounded-md bg-brand text-on-brand flex items-center justify-center shrink-0">
-            <Building2 className="w-4 h-4" />
-          </div>
+          <img
+            src={MEDIA.brandEmblem}
+            alt={ar ? 'شعار عقاري عندك' : '3aqar.app icon'}
+            className="w-8 h-8 rounded-md object-cover border border-ink/15 shrink-0"
+          />
           <div className="leading-tight min-w-0">
             <div className="text-base font-bold text-ink whitespace-nowrap truncate font-[var(--font-display)]">
               {ar ? 'عقاري عندك' : '3aqar.app'}
@@ -602,7 +762,7 @@ function WorkspaceApp() {
 
       {/* Mobile Drawer */}
       {mobileNavOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden flex bg-ink/45 animate-backdrop-in">
+        <div className="fixed inset-0 z-50 lg:hidden flex bg-black/60 animate-backdrop-in">
           <div className="w-[264px] max-w-[85vw] bg-surface h-full border-e border-line animate-view-in">
             {sidebarContent}
           </div>
@@ -633,10 +793,20 @@ function WorkspaceApp() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setAppearanceOpen(true)}
+              title={ar ? 'المظهر والألوان' : 'Appearance & Accent'}
+              aria-label={ar ? 'المظهر والألوان' : 'Appearance & Accent'}
+              className="w-9 h-9 inline-flex items-center justify-center text-ink bg-surface border border-line rounded-md hover:bg-surface-muted hover:border-brand/50 transition-colors shrink-0 cursor-pointer"
+            >
+              <Palette className="w-4 h-4 text-brand" />
+            </button>
+
             <button
               onClick={() => setLang((prev) => (prev === 'ar' ? 'en' : 'ar'))}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-ink bg-surface border border-line rounded-md hover:bg-surface-muted whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 h-9 text-xs font-medium text-ink bg-surface border border-line rounded-md hover:bg-surface-muted whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Globe className="w-3.5 h-3.5 text-muted" />
               {ar ? 'EN' : 'عربي'}
@@ -644,7 +814,7 @@ function WorkspaceApp() {
 
             <button
               onClick={openNewListingModal}
-              className="inline-flex items-center gap-1.5 px-4 py-2 bg-brand hover:bg-brand-hover text-on-brand text-xs sm:text-sm font-semibold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 h-9 bg-brand hover:bg-brand-hover text-on-brand text-xs sm:text-sm font-bold rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               {ar ? 'إضافة عقار' : 'Add Listing'}
@@ -688,18 +858,35 @@ function WorkspaceApp() {
             <div className="space-y-6 animate-view-in">
               {/* Architectural Market Hero Banner (Market Feed only) */}
               {activeView === 'market' && (
-                <section className="relative rounded-xl overflow-hidden border border-line bg-ink min-h-[188px] flex items-end">
+                <section className={`relative rounded-xl overflow-hidden border ${currentTierMeta.heroBorderClass} bg-neutral-950 min-h-[192px] flex items-end`}>
+                  <div className={`absolute top-0 inset-x-0 h-1 z-20 ${currentTierMeta.topBarClass}`} />
                   <img
                     src={MEDIA.marketHeroArbin}
                     alt={ar ? 'السوق العقاري المشترك — عربين ريف دمشق' : 'Collaborative Real Estate Market — Arbin, Rif Dimashq'}
                     referrerPolicy="no-referrer"
-                    className="absolute inset-0 w-full h-full object-cover opacity-70"
+                    className="absolute inset-0 w-full h-full object-cover opacity-68"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-ink/88 via-ink/45 to-ink/15" />
+                  <div className={`absolute inset-0 ${currentTierMeta.heroOverlayClass}`} />
                   <div className="relative z-10 w-full p-5 sm:p-6 flex flex-wrap items-end justify-between gap-4">
-                    <div className="space-y-1.5 max-w-2xl">
-                      <div className="text-[11px] font-semibold tracking-wide text-white/80">
-                        {ar ? 'شبكة مكاتب عربين · ريف دمشق' : 'Arbin Office Network · Rif Dimashq'}
+                    <div className="space-y-2 max-w-2xl">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border backdrop-blur-sm text-[11px] font-bold ${currentTierMeta.heroBadgeClass}`}
+                        >
+                          <TierIcon className="w-3.5 h-3.5 shrink-0" />
+                          <span>{ar ? `باقة ${currentPlan.nameAr}` : `${currentPlan.nameEn} Tier`}</span>
+                          <span className="opacity-50">·</span>
+                          <CapValue
+                            tier={currentPlan.id}
+                            limit={effectiveVisibleLimit}
+                            lang={lang}
+                            className="font-mono text-[11px]"
+                            iconClassName="w-3.5 h-3.5"
+                          />
+                        </span>
+                        <span className="text-[11px] font-medium tracking-wide text-white/75">
+                          {ar ? 'شبكة مكاتب عربين · ريف دمشق' : 'Arbin Office Network · Rif Dimashq'}
+                        </span>
                       </div>
                       <h2 className="text-xl sm:text-2xl font-bold text-white leading-tight">
                         {ar
@@ -707,9 +894,13 @@ function WorkspaceApp() {
                           : 'Verified Multi-Office Property Market'}
                       </h2>
                       <p className="text-xs sm:text-sm text-white/85 leading-relaxed">
-                        {ar
-                          ? `باقتك الحالية (${currentPlan.nameAr}) تتيح استعراض حتى ${effectiveVisibleLimit} عرض شريك. كل عرض مقفل ومرتبط باسم المكتب المنشئ.`
-                          : `Your ${currentPlan.nameEn} plan displays up to ${effectiveVisibleLimit} partner listings. Every property stays permanently locked to its originating office.`}
+                        {isMarketUnlimited
+                          ? ar
+                            ? `باقتك (${currentPlan.nameAr}) تمنحك وصولاً مفتوحاً لاستعراض كافة عروض الشبكة الشريكة. كل عرض مقفل ومرتبط باسم المكتب المنشئ.`
+                            : `Your ${currentPlan.nameEn} plan grants unlimited browsing across all partner listings. Every property stays permanently locked to its originating office.`
+                          : ar
+                            ? `باقتك الحالية (${currentPlan.nameAr}) تتيح استعراض حتى ${effectiveVisibleLimit} عرض شريك. كل عرض مقفل ومرتبط باسم المكتب المنشئ.`
+                            : `Your ${currentPlan.nameEn} plan displays up to ${effectiveVisibleLimit} partner listings. Every property stays permanently locked to its originating office.`}
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2.5 shrink-0">
@@ -765,16 +956,28 @@ function WorkspaceApp() {
                     {Math.max(1, offices.length)}
                   </div>
                 </div>
-                <div className="bg-surface border border-line rounded-lg px-4 py-3.5 flex flex-col gap-1">
+                <div
+                  className={`relative overflow-hidden bg-surface ${currentTierMeta.cardGradientClass} border ${currentTierMeta.borderClass} rounded-lg px-4 py-3.5 flex flex-col gap-1`}
+                >
+                  <div className={`absolute top-0 inset-x-0 h-[3px] ${currentTierMeta.topBarClass}`} />
                   <div className="flex items-center justify-between gap-2 text-xs text-subtle">
                     <span className="truncate">{ar ? 'الباقة وحد العرض' : 'Plan & Feed Cap'}</span>
-                    <CreditCard className="w-4 h-4 text-brand shrink-0" />
-                  </div>
-                  <div className="text-base font-bold text-ink mt-1.5 truncate">
-                    {ar ? currentPlan.nameAr : currentPlan.nameEn}
-                    <span className="font-mono text-xs font-medium text-subtle ms-1.5 tabular-nums" dir="ltr">
-                      ({effectiveVisibleLimit})
+                    <span
+                      className={`w-6 h-6 rounded-md border flex items-center justify-center shrink-0 ${currentTierMeta.iconBoxClass}`}
+                    >
+                      <TierIcon className={`w-3.5 h-3.5 ${currentTierMeta.iconTextClass}`} />
                     </span>
+                  </div>
+                  <div className="text-base font-bold text-ink mt-1 flex items-center gap-1.5 truncate">
+                    <span className="truncate">{ar ? currentPlan.nameAr : currentPlan.nameEn}</span>
+                    <CapValue
+                      tier={currentPlan.id}
+                      limit={effectiveVisibleLimit}
+                      lang={lang}
+                      withParens
+                      className={`font-mono text-xs font-semibold shrink-0 ${currentTierMeta.accentTextClass}`}
+                      iconClassName="w-4 h-4"
+                    />
                   </div>
                 </div>
               </div>
@@ -831,7 +1034,32 @@ function WorkspaceApp() {
                     ))}
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                    <button
+                      type="button"
+                      onClick={() => setFilters((prev) => ({ ...prev, onlySaved: !prev.onlySaved }))}
+                      className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium border rounded-md transition-colors whitespace-nowrap cursor-pointer ${
+                        filters.onlySaved
+                          ? 'bg-brand border-brand text-on-brand'
+                          : 'bg-surface border-line text-muted hover:text-ink'
+                      }`}
+                    >
+                      <Bookmark className={`w-3.5 h-3.5 ${filters.onlySaved ? 'fill-current' : ''}`} />
+                      <span>{ar ? 'المفضلة' : 'Saved'}</span>
+                      {favoriteIds.length > 0 && (
+                        <span className="font-mono text-[10px] tabular-nums">({favoriteIds.length})</span>
+                      )}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setDigestOpen(true)}
+                      className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium border border-line rounded-md bg-surface text-muted hover:text-ink hover:border-brand/40 transition-colors whitespace-nowrap cursor-pointer"
+                    >
+                      <FileText className="w-3.5 h-3.5 text-brand" />
+                      {ar ? 'نشرة الواتساب' : 'Digest'}
+                    </button>
+
                     <button
                       onClick={() => setShowAdvancedFilters((prev) => !prev)}
                       className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium border rounded-md transition-colors whitespace-nowrap cursor-pointer ${
@@ -1033,6 +1261,11 @@ function WorkspaceApp() {
                       showSyp={showSyp}
                       sypRate={sypRate}
                       isOwn={prop.ownerUid === office.ownerUid}
+                      isSaved={favoriteIds.includes(prop.id)}
+                      isCompared={compareIds.includes(prop.id)}
+                      fairValue={fairValueMap.get(prop.id)}
+                      onToggleSave={toggleSaveProperty}
+                      onToggleCompare={toggleCompareProperty}
                       onSelect={setSelectedProperty}
                     />
                   ))}
@@ -1210,6 +1443,35 @@ function WorkspaceApp() {
             </div>
           )}
 
+          {activeView === 'demands' && (
+            <BuyerDemandsView
+              lang={lang}
+              office={office}
+              regions={regions}
+              networkRequests={networkDemands}
+              myRequests={myDemands}
+              allAccessibleListings={allAccessibleListings}
+              showSyp={showSyp}
+              sypRate={sypRate}
+              onSelectProperty={setSelectedProperty}
+              onRefresh={() => refreshBuyerRequests(office.ownerUid)}
+              onNotify={notify}
+            />
+          )}
+
+          {activeView === 'tools' && (
+            <MarketInsightsAndToolsView
+              lang={lang}
+              regions={regions}
+              properties={allAccessibleListings}
+              showSyp={showSyp}
+              sypRate={sypRate}
+              prefill={commissionPrefill}
+              onClearPrefill={() => setCommissionPrefill(null)}
+              onNotify={notify}
+            />
+          )}
+
           {activeView === 'zones' && (
             <ZoneExplorerView
               lang={lang}
@@ -1254,6 +1516,33 @@ function WorkspaceApp() {
         </main>
       </div>
 
+      {/* Floating Compare Bar */}
+      {compareItems.length > 0 && (
+        <div className="fixed bottom-5 start-1/2 -translate-x-1/2 rtl:translate-x-1/2 z-40 px-4 py-2.5 rounded-xl bg-surface border border-brand/50 shadow-2xl flex items-center gap-3 animate-toast-in no-print">
+          <div className="flex items-center gap-2 text-xs font-bold text-ink whitespace-nowrap">
+            <Columns3 className="w-4 h-4 text-brand" />
+            <span>
+              {ar ? `المقارنة (${compareItems.length}/3)` : `Compare (${compareItems.length}/3)`}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setCompareOpen(true)}
+            className="px-3.5 py-1.5 rounded-md bg-brand hover:bg-brand-hover text-on-brand text-xs font-bold cursor-pointer whitespace-nowrap"
+          >
+            {ar ? 'فتح المقارنة' : 'Open Matrix'}
+          </button>
+          <button
+            type="button"
+            onClick={() => setCompareIds([])}
+            className="p-1 text-subtle hover:text-ink cursor-pointer"
+            aria-label={ar ? 'مسح المقارنة' : 'Clear compare'}
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
       {/* Drawers & Modals */}
       <PropertyDetailDrawer
         property={selectedProperty}
@@ -1263,6 +1552,23 @@ function WorkspaceApp() {
         regions={regions}
         showSyp={showSyp}
         sypRate={sypRate}
+        isSaved={selectedProperty ? favoriteIds.includes(selectedProperty.id) : false}
+        isCompared={selectedProperty ? compareIds.includes(selectedProperty.id) : false}
+        fairValue={selectedProperty ? fairValueMap.get(selectedProperty.id) : null}
+        onToggleSave={toggleSaveProperty}
+        onToggleCompare={toggleCompareProperty}
+        onOpenBrochure={(prop) => setBrochureProperty(prop)}
+        onOpenCalculator={(prop) => {
+          setCommissionPrefill({
+            priceUsd: prop.priceUsd,
+            transactionType: prop.transactionType,
+            deedType: prop.deedType,
+            title: prop.title,
+            refCode: prop.refCode,
+          });
+          setSelectedProperty(null);
+          setActiveView('tools');
+        }}
         onClose={() => setSelectedProperty(null)}
         onEdit={(prop) => {
           setSelectedProperty(null);
@@ -1306,9 +1612,57 @@ function WorkspaceApp() {
         onRefreshRequests={() => refreshSupportRequests(office.ownerUid)}
       />
 
+      <AppearanceModal
+        open={appearanceOpen}
+        lang={lang}
+        themeMode={themeMode}
+        accentColor={accentColor}
+        onChangeMode={setThemeMode}
+        onChangeAccent={setAccentColor}
+        onClose={() => setAppearanceOpen(false)}
+      />
+
+      <CompareModal
+        open={compareOpen}
+        items={compareItems}
+        lang={lang}
+        currentOffice={office}
+        regions={regions}
+        showSyp={showSyp}
+        sypRate={sypRate}
+        onRemove={(id) => setCompareIds((prev) => prev.filter((x) => x !== id))}
+        onClearAll={() => setCompareIds([])}
+        onSelectProperty={setSelectedProperty}
+        onClose={() => setCompareOpen(false)}
+      />
+
+      <BrochureModal
+        open={Boolean(brochureProperty)}
+        property={brochureProperty}
+        currentOffice={office}
+        lang={lang}
+        regions={regions}
+        showSyp={showSyp}
+        sypRate={sypRate}
+        onNotify={notify}
+        onClose={() => setBrochureProperty(null)}
+      />
+
+      <DigestModal
+        open={digestOpen}
+        listings={displayProperties}
+        office={office}
+        lang={lang}
+        regions={regions}
+        showSyp={showSyp}
+        sypRate={sypRate}
+        onNotify={notify}
+        onClose={() => setDigestOpen(false)}
+      />
+
       {/* Non-blocking Toast */}
       {toast && (
-        <div className="fixed bottom-5 start-1/2 -translate-x-1/2 rtl:translate-x-1/2 z-50 px-4 py-2.5 bg-ink text-white text-xs font-medium rounded-md shadow-lg animate-toast-in">
+        <div className="fixed bottom-20 start-1/2 -translate-x-1/2 rtl:translate-x-1/2 z-[70] px-4 py-2.5 bg-neutral-950 border border-brand/40 text-white text-xs font-medium rounded-md shadow-lg animate-toast-in no-print">
           {toast}
         </div>
       )}

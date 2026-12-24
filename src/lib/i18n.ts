@@ -10,7 +10,7 @@ import {
   TransactionType,
 } from '../types';
 
-export const APP_VERSION = '0.3.0';
+export const APP_VERSION = '0.4.1';
 
 export interface ChangelogEntry {
   version: string;
@@ -22,6 +22,90 @@ export interface ChangelogEntry {
 }
 
 export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '0.4.1',
+    date: '2026-12-23',
+    titleAr: 'أيقونة اللانهاية للباقة المؤسسية والحدود المفتوحة وتصاميم معدنية لكل باقة',
+    titleEn: 'Infinity Cap Icon & Distinct Metallic Tier Banners',
+    itemsAr: [
+      'إظهار أيقونة اللانهاية (∞) تلقائياً بدلاً من الرقم في مؤشرات الحصة وحد العرض للباقة المؤسسية (Enterprise) وأي حد يساوي 999 أو أكثر مع الاحتفاظ بالرقم الدقيق في تلميح التمرير.',
+      'تطبيق تصاميم لافتات معدنية مميزة بأيقونات خاصة لكل باقة (التجريبية: بيوتر، الأساسية: أزرق فولاذي، الاحترافية: ذهبي شمبانيا، المؤسسية: تيتانيوم وبلاتينيوم ذهبي).',
+      'تعميم الهوية البصرية الجديدة على بطاقة الباقة وحد العرض (KPI) وبانر السوق الرئيسي وصفحة الباقات والخطط مع توافق كامل مع أوضاع AMOLED والداكن والفاتح.',
+    ],
+    itemsEn: [
+      'Displayed an Infinity icon instead of raw numbers for Enterprise tier and any cap of 999 or higher across Plan & Feed Cap indicators, while preserving the exact numeric cap in hover tooltips and screen-reader labels.',
+      'Introduced distinct metallic accent gradients and crest icons for every tier (Trial: brushed pewter + compass, Basic: steel blue + shield, Pro: champagne gold + gem, Enterprise: obsidian titanium & platinum-gold + crown).',
+      'Applied the tier banner styling consistently to the Plan & Feed Cap KPI card, Market Feed hero banner, and Plans & Quotas page across AMOLED, Dark, and Light themes.',
+    ],
+  },
+  {
+    version: '0.4.0',
+    date: '2026-12-23',
+    titleAr: 'مزايا السوق السوري المتقدمة ونظام المظهر AMOLED والذهبي التنفيذي',
+    titleEn: 'Syrian-Market Suite & AMOLED + Executive Gold Theme Engine',
+    itemsAr: [
+      'إطلاق محرك المظهر والألوان (AMOLED أسود نقي، داكن، فاتح) مع ألوان التمييز (ذهبي تنفيذي، قرمزي ملكي، زمردي معماري) عبر أيقونة الألوان الواحدة في الشريط العلوي.',
+      'تعيين الوضع الافتراضي الجديد إلى AMOLED أسود نقي (#000000) مع الذهبي التنفيذي المتناغم مع شعار الماسة الذهبية وتحديث خلفية إقلاع Electron.',
+      'إضافة لوحة طلبات المشترين والمستأجرين (/buyerRequests) مع مطابقة تلقائية فورية ضد عروض الشبكة ونسبة التوافق والتواصل المباشر عبر واتساب.',
+      'إضافة مؤشر سعر المتر الحي (USD/m²) المحسوب حصرياً من العروض الحقيقية المتاحة حسب المنطقة والفئة والطابو مع شارة مقارنة السعر بالوسيط داخل البطاقات والدرج.',
+      'إضافة قائمة المفضلة ومقارنة حتى 3 عقارات جنباً إلى جنب مع تمييز أفضل قيمة ومؤشر جاهزية الطاقة والمياه.',
+      'إضافة حاسبة العمولة والتقاسم بين المكتبين (USD/SYP) وقائمة التحقق القانونية لأنواع الطابو السورية.',
+      'إضافة مولّد بروشور واتساب قابل لإعادة الوسم باسم مكتبك والطباعة (PDF) ومولّد نشرة مجموعات الواتساب اليومية.',
+    ],
+    itemsEn: [
+      'Launched the Light / Dark / AMOLED theme engine with Executive Gold, Royal Crimson, and Emerald accents opened from a single Palette icon modal.',
+      'Set new-user default to AMOLED pure black (#000000) paired with Executive Gold matching the gold diamond emblem, and synced Electron startup backgroundColor.',
+      'Added the Buyer & Tenant Demand Board (/buyerRequests) with live compatibility auto-matching against real unlocked listings and direct WhatsApp coordination.',
+      'Added Live Zone Price-per-sqm Benchmarks computed strictly from actual Firestore listings, plus inline fair-value indicators on cards and detail drawers.',
+      'Added Favorites shortlist filtering and a 3-listing Side-by-Side Compare matrix highlighting best value and Off-Grid utility readiness.',
+      'Added a Co-Brokerage Commission Split Calculator (USD/SYP) and interactive Syrian legal deed verification checklists.',
+      'Added a re-brandable WhatsApp & printable PDF Brochure generator plus a Daily WhatsApp Group Digest builder.',
+    ],
+  },
+  {
+    version: '0.3.3',
+    date: '2026-12-23',
+    titleAr: 'إصلاح مسار أيقونة مثبّت Windows عند تصدير أو مزامنة المشروع',
+    titleEn: 'Move Electron Icons Out of Ignored build/ Folder',
+    itemsAr: [
+      'نقل ملفات أيقونة سطح المكتب والمثبّت إلى مجلد electron-assets/ غير المستبعد في .gitignore لضمان تضمينها تلقائياً عند المزامنة مع GitHub أو تنزيل المشروع.',
+      'إضافة مجلد release/ إلى .gitignore لتجنب رفع ملفات التثبيت الكبيرة بالخطأ.',
+    ],
+    itemsEn: [
+      'Moved permanent app and NSIS installer icons from the gitignored build/ directory into tracked electron-assets/ so local Windows builds always find them.',
+      'Added release/ to .gitignore to keep generated installer binaries out of git history.',
+    ],
+  },
+  {
+    version: '0.3.2',
+    date: '2026-12-23',
+    titleAr: 'إصلاح تعارض تبعيات npm لبناء نسخة Windows محلياً',
+    titleEn: 'Fix npm esbuild Peer Conflict for Local Windows Builds',
+    itemsAr: [
+      'ترقية esbuild إلى ^0.28.0 للتوافق مع متطلب vite@8.4.5 وإنجاح أمر npm install مباشرة دون أخطاء.',
+    ],
+    itemsEn: [
+      'Updated esbuild from ^0.25.0 to ^0.28.0 to satisfy vite@8.4.5 peer requirements so local npm install succeeds cleanly without --legacy-peer-deps.',
+    ],
+  },
+  {
+    version: '0.3.1',
+    date: '2026-12-23',
+    titleAr: 'إخفاء شريط القوائم، تعطيل أدوات المطور وتحديث أيقونة التطبيق والمثبّت',
+    titleEn: 'Desktop Hardening, Custom Gold Emblem & Windows Installer Icons',
+    itemsAr: [
+      'إزالة شريط القوائم العلوي في نسخة سطح المكتب مع الإبقاء على أزرار Windows القياسية (تصغير / تكبير / إغلاق).',
+      'تعطيل أدوات المطور وقائمة الفحص واختصارات التحديث والتصحيح (F12، F5، Ctrl+Shift+I/J/C، Ctrl+R، Ctrl+U) في النسخة المعبأة مع الحفاظ على اختصارات النسخ واللصق.',
+      'توليد أيقونة شعار الماسة الذهبية المقتصّة بصيغة ICO متعددة المقاسات وPNG وتطبيقها على مثبّت Windows (NSIS) وشريط المهام واختصار سطح المكتب وأيقونة المتصفح والشريط الجانبي.',
+      'عرض الشعار الكامل مع كتابة «عقاري عندك» داخل بطاقة تسجيل الدخول.',
+    ],
+    itemsEn: [
+      'Removed the top Electron menu bar in packaged desktop builds while keeping standard Windows minimize, maximize, and close buttons.',
+      'Disabled DevTools, inspect context menu, and debug/reload shortcuts (F12, F5, Ctrl+Shift+I/J/C, Ctrl+R, Ctrl+U) in packaged builds while preserving normal copy/paste/select-all shortcuts.',
+      'Generated cropped gold diamond emblem assets (multi-size .ico 16–256px and PNGs) applied to the Windows NSIS installer/uninstaller, desktop shortcut, taskbar, web favicon, and sidebar mark.',
+      'Featured the full logo artwork with Arabic lettering on the Office Sign In screen.',
+    ],
+  },
   {
     version: '0.3.0',
     date: '2026-12-22',

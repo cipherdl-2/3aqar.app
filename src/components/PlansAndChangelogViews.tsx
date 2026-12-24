@@ -19,8 +19,14 @@ import {
   RegionItem,
 } from '../types';
 import { APP_VERSION, CHANGELOG, PLAN_LABELS } from '../lib/i18n';
-import { getEffectiveMaxListings, getEffectiveVisibleMarketLimit, getPlanByTier } from '../lib/plans';
+import {
+  getEffectiveMaxListings,
+  getEffectiveVisibleMarketLimit,
+  getPlanByTier,
+  isUnlimitedCap,
+} from '../lib/plans';
 import { formatUsd, isRegionAllowed } from '../lib/utils';
+import { CapValue, getTierVisuals } from './TierVisuals';
 
 const WINDOWS_BUILD_CMD = 'npm install -D electron electron-builder && npm run electron:build:win -- --x64';
 
@@ -56,18 +62,36 @@ export function PlansView({
 
   const ownPct = Math.min(100, Math.round((ownListingCount / Math.max(1, maxListings)) * 100));
   const marketPct = Math.min(100, Math.round((visiblePartnerCount / Math.max(1, maxVisibleMarket)) * 100));
+  const currentMeta = getTierVisuals(currentTier);
+  const CurrentTierIcon = currentMeta.icon;
+  const ownUnlimited = isUnlimitedCap(currentTier, maxListings);
+  const marketUnlimited = isUnlimitedCap(currentTier, maxVisibleMarket);
 
   return (
     <div className="space-y-6 animate-view-in">
-      {/* Current Entitlement Summary */}
-      <div className="bg-surface border border-line rounded-xl p-6 grid md:grid-cols-3 gap-6">
-        <div className="space-y-1.5">
-          <span className="text-xs text-subtle">{ar ? 'الباقة الحالية للمكتب' : 'Current Office Plan'}</span>
-          <div className="flex items-baseline gap-2.5 flex-wrap">
+      {/* Current Entitlement Metallic Tier Banner */}
+      <div
+        className={`relative overflow-hidden bg-surface ${currentMeta.cardGradientClass} border ${currentMeta.borderClass} ${currentMeta.ringClass} rounded-xl p-6 grid md:grid-cols-3 gap-6`}
+      >
+        <div className={`absolute top-0 inset-x-0 h-1 ${currentMeta.topBarClass}`} />
+        <div className="space-y-2">
+          <div className="flex items-center gap-2.5">
+            <div className={`w-10 h-10 rounded-lg border flex items-center justify-center shrink-0 ${currentMeta.iconBoxClass}`}>
+              <CurrentTierIcon className={`w-5 h-5 ${currentMeta.iconTextClass}`} />
+            </div>
+            <div className="min-w-0">
+              <span className="text-[11px] text-subtle block">{ar ? 'الباقة الحالية للمكتب' : 'Current Office Plan'}</span>
+              <span className={`inline-block text-[10px] font-bold px-2 py-0.5 rounded border mt-0.5 ${currentMeta.badgeClass}`}>
+                {ar ? currentMeta.taglineAr : currentMeta.taglineEn}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-baseline gap-2.5 flex-wrap pt-1">
             <div className="text-2xl font-bold text-ink">
               {ar ? currentPlan.nameAr : currentPlan.nameEn}
             </div>
-            <span className="font-mono text-sm font-semibold text-brand tabular-nums" dir="ltr">
+            <span className={`font-mono text-sm font-semibold tabular-nums ${currentMeta.accentTextClass}`} dir="ltr">
               {hasCustomPrice
                 ? `${formatUsd(entitlement!.customMonthlyPriceUsd!)}/${ar ? 'شهر' : 'mo'}`
                 : currentPlan.monthlyPriceUsd === 0
@@ -104,14 +128,21 @@ export function PlansView({
           <div className="space-y-1.5">
             <div className="flex items-center justify-between text-xs">
               <span className="text-subtle">{ar ? 'سعة عقارات مكتبك' : 'Own Listing Quota'}</span>
-              <span className="font-mono font-semibold text-ink tabular-nums" dir="ltr">
-                {ownListingCount} / {maxListings}
+              <span className="font-mono font-semibold text-ink tabular-nums inline-flex items-center gap-1" dir="ltr">
+                <span>{ownListingCount} /</span>
+                <CapValue
+                  tier={currentTier}
+                  limit={maxListings}
+                  lang={lang}
+                  className={ownUnlimited ? currentMeta.accentTextClass : ''}
+                  iconClassName="w-4 h-4"
+                />
               </span>
             </div>
             <div className="h-2 bg-surface-muted rounded-full overflow-hidden">
               <div
-                className="h-full bg-brand transition-all duration-500 ease-out"
-                style={{ width: `${ownPct}%` }}
+                className={`h-full transition-all duration-500 ease-out ${currentMeta.progressClass}`}
+                style={{ width: `${ownUnlimited ? Math.max(12, ownPct) : ownPct}%` }}
               />
             </div>
           </div>
@@ -126,23 +157,30 @@ export function PlansView({
                   </span>
                 )}
               </span>
-              <span className="font-mono font-semibold text-ink tabular-nums" dir="ltr">
-                {Math.min(visiblePartnerCount, maxVisibleMarket)} / {maxVisibleMarket}
+              <span className="font-mono font-semibold text-ink tabular-nums inline-flex items-center gap-1" dir="ltr">
+                <span>{Math.min(visiblePartnerCount, maxVisibleMarket)} /</span>
+                <CapValue
+                  tier={currentTier}
+                  limit={maxVisibleMarket}
+                  lang={lang}
+                  className={marketUnlimited ? currentMeta.accentTextClass : ''}
+                  iconClassName="w-4 h-4"
+                />
               </span>
             </div>
             <div className="h-2 bg-surface-muted rounded-full overflow-hidden">
               <div
                 className={`h-full transition-all duration-500 ease-out ${
-                  visiblePartnerCount > maxVisibleMarket ? 'bg-lock' : 'bg-whatsapp'
+                  visiblePartnerCount > maxVisibleMarket ? 'bg-lock' : currentMeta.progressClass
                 }`}
-                style={{ width: `${marketPct}%` }}
+                style={{ width: `${marketUnlimited ? Math.max(12, marketPct) : marketPct}%` }}
               />
             </div>
           </div>
         </div>
 
         {/* Admin Contact Box */}
-        <div className="flex flex-col justify-between gap-3 bg-canvas border border-line rounded-lg p-4">
+        <div className="flex flex-col justify-between gap-3 bg-canvas/80 backdrop-blur-sm border border-line rounded-lg p-4">
           <div className="flex items-start gap-2.5 text-xs text-muted">
             <ShieldCheck className="w-4 h-4 text-brand shrink-0 mt-0.5" />
             <div className="space-y-1 leading-relaxed">
@@ -212,20 +250,35 @@ export function PlansView({
             const isCurrent = currentTier === plan.id;
             const price = billing === 'monthly' ? plan.monthlyPriceUsd : plan.yearlyPriceUsd;
             const features = ar ? plan.featuresAr : plan.featuresEn;
+            const meta = getTierVisuals(plan.id);
+            const PlanIcon = meta.icon;
 
             return (
               <div
                 key={plan.id}
-                className={`card-lift bg-surface border rounded-xl p-5 flex flex-col gap-4 ${
-                  isCurrent ? 'border-brand ring-1 ring-brand/15' : 'border-line'
+                className={`relative overflow-hidden card-lift bg-surface ${meta.cardGradientClass} border rounded-xl p-5 pt-6 flex flex-col gap-4 ${
+                  isCurrent ? `${meta.borderClass} ${meta.ringClass}` : `${meta.borderClass} opacity-95 hover:opacity-100`
                 }`}
               >
+                <div className={`absolute top-0 inset-x-0 h-1 ${meta.topBarClass}`} />
+
                 <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <h4 className="text-base font-bold text-ink">
-                      {ar ? plan.nameAr : plan.nameEn}
-                    </h4>
-                    <div className="mt-2 flex items-baseline gap-1 font-mono tabular-nums" dir="ltr">
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-2">
+                      <span className={`w-8 h-8 rounded-lg border flex items-center justify-center shrink-0 ${meta.iconBoxClass}`}>
+                        <PlanIcon className={`w-4 h-4 ${meta.iconTextClass}`} />
+                      </span>
+                      <div>
+                        <h4 className="text-base font-bold text-ink leading-tight">
+                          {ar ? plan.nameAr : plan.nameEn}
+                        </h4>
+                        <span className={`text-[10px] font-semibold ${meta.accentTextClass}`}>
+                          {ar ? meta.taglineAr : meta.taglineEn}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-baseline gap-1 font-mono tabular-nums pt-1" dir="ltr">
                       <span className="text-2xl font-bold text-ink">{formatUsd(price)}</span>
                       <span className="text-xs text-subtle">
                         /{billing === 'monthly' ? (ar ? 'شهر' : 'mo') : (ar ? 'سنة' : 'yr')}
@@ -233,23 +286,33 @@ export function PlansView({
                     </div>
                   </div>
                   {isCurrent && (
-                    <span className="text-[11px] font-semibold text-on-brand-surface bg-brand-surface border border-brand/20 px-2 py-0.5 rounded whitespace-nowrap">
+                    <span className={`text-[10px] font-bold border px-2 py-0.5 rounded whitespace-nowrap shrink-0 ${meta.badgeClass}`}>
                       {ar ? 'باقتك' : 'Current'}
                     </span>
                   )}
                 </div>
 
-                <div className="grid grid-cols-2 gap-2 text-xs pt-3 border-t border-line">
-                  <div className="bg-canvas border border-line rounded-md p-2.5">
+                <div className="grid grid-cols-2 gap-2 text-xs pt-3 border-t border-line/70">
+                  <div className="bg-canvas/75 border border-line rounded-md p-2.5">
                     <div className="text-[10px] text-subtle">{ar ? 'عقارات مكتبك' : 'Own Quota'}</div>
-                    <div className="font-mono font-bold text-ink tabular-nums mt-0.5">
-                      {plan.maxListings}
+                    <div className="font-mono font-bold text-ink mt-0.5 flex items-center">
+                      <CapValue
+                        tier={plan.id}
+                        limit={plan.maxListings}
+                        lang={lang}
+                        iconClassName="w-4 h-4"
+                      />
                     </div>
                   </div>
-                  <div className="bg-canvas border border-line rounded-md p-2.5">
+                  <div className="bg-canvas/75 border border-line rounded-md p-2.5">
                     <div className="text-[10px] text-subtle">{ar ? 'ظاهر بالسوق' : 'Feed Cap'}</div>
-                    <div className="font-mono font-bold text-brand tabular-nums mt-0.5">
-                      {plan.maxVisibleMarketListings}
+                    <div className={`font-mono font-bold mt-0.5 flex items-center ${meta.accentTextClass}`}>
+                      <CapValue
+                        tier={plan.id}
+                        limit={plan.maxVisibleMarketListings}
+                        lang={lang}
+                        iconClassName="w-4 h-4"
+                      />
                     </div>
                   </div>
                 </div>
@@ -257,7 +320,7 @@ export function PlansView({
                 <ul className="space-y-2 text-xs text-muted flex-1">
                   {features.map((feat, idx) => (
                     <li key={idx} className="flex items-start gap-2 leading-relaxed">
-                      <CheckCircle2 className="w-3.5 h-3.5 text-brand shrink-0 mt-0.5" />
+                      <CheckCircle2 className={`w-3.5 h-3.5 shrink-0 mt-0.5 ${meta.accentTextClass}`} />
                       <span>{feat}</span>
                     </li>
                   ))}

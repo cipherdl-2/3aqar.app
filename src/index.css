@@ -1,10 +1,12 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   --font-display: "Cairo", "IBM Plex Sans Arabic", system-ui, sans-serif;
   --font-sans: "IBM Plex Sans Arabic", system-ui, -apple-system, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
 
+  /* Default fallback tokens (Light Architectural) */
   --color-canvas: #F8FAFC;
   --color-on-canvas: #0F172A;
   --color-surface: #FFFFFF;
@@ -16,11 +18,12 @@
   --color-muted: #475569;
   --color-subtle: #64748B;
 
-  --color-brand: #0F5C4D;
+  /* Default Brand: Executive Gold (light mode bronze-gold for AA contrast) */
+  --color-brand: #9A6B16;
   --color-on-brand: #FFFFFF;
-  --color-brand-hover: #0B463B;
-  --color-brand-surface: #ECFDF5;
-  --color-on-brand-surface: #065F46;
+  --color-brand-hover: #7E560F;
+  --color-brand-surface: #FEF9E7;
+  --color-on-brand-surface: #78500D;
 
   --color-whatsapp: #15803D;
   --color-on-whatsapp: #FFFFFF;
@@ -37,11 +40,139 @@
   --color-on-danger-surface: #991B1B;
 }
 
+/* ============================================================
+   Surface Modes: AMOLED (Default) · Dark Slate · Light Studio
+   ============================================================ */
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-canvas: #0D1117;
+  --color-on-canvas: #F0F6FC;
+  --color-surface: #161B22;
+  --color-on-surface: #F0F6FC;
+  --color-surface-muted: #1F2630;
+  --color-on-surface-muted: #C9D1D9;
+  --color-line: #2D3642;
+  --color-ink: #F0F6FC;
+  --color-muted: #B6C2CF;
+  --color-subtle: #8B949E;
+
+  --color-whatsapp: #16A34A;
+  --color-on-whatsapp: #052E16;
+  --color-whatsapp-hover: #22C55E;
+
+  --color-lock: #F59E0B;
+  --color-on-lock: #0A0A0A;
+  --color-lock-surface: rgba(245, 158, 11, 0.14);
+  --color-on-lock-surface: #FCD34D;
+
+  --color-danger: #F87171;
+  --color-on-danger: #0A0A0A;
+  --color-danger-surface: rgba(239, 68, 68, 0.14);
+  --color-on-danger-surface: #FCA5A5;
+}
+
+:root[data-theme="amoled"] {
+  color-scheme: dark;
+  --color-canvas: #000000;
+  --color-on-canvas: #F5F5F4;
+  --color-surface: #0A0A0A;
+  --color-on-surface: #F5F5F4;
+  --color-surface-muted: #141414;
+  --color-on-surface-muted: #D4D4D8;
+  --color-line: #242424;
+  --color-ink: #F5F5F4;
+  --color-muted: #B5B5BD;
+  --color-subtle: #8A8A94;
+
+  --color-whatsapp: #16A34A;
+  --color-on-whatsapp: #052E16;
+  --color-whatsapp-hover: #22C55E;
+
+  --color-lock: #F59E0B;
+  --color-on-lock: #0A0A0A;
+  --color-lock-surface: rgba(245, 158, 11, 0.13);
+  --color-on-lock-surface: #FCD34D;
+
+  --color-danger: #F87171;
+  --color-on-danger: #0A0A0A;
+  --color-danger-surface: rgba(239, 68, 68, 0.14);
+  --color-on-danger-surface: #FCA5A5;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+/* ============================================================
+   Accent Palettes: Executive Gold · Royal Crimson · Emerald
+   WCAG AA contrast-paired ink per mode
+   ============================================================ */
+
+/* Executive Gold */
+:root[data-theme="light"][data-accent="gold"] {
+  --color-brand: #9A6B16;
+  --color-on-brand: #FFFFFF;
+  --color-brand-hover: #7E560F;
+  --color-brand-surface: #FEF9E7;
+  --color-on-brand-surface: #78500D;
+}
+
+:root[data-theme="dark"][data-accent="gold"],
+:root[data-theme="amoled"][data-accent="gold"] {
+  --color-brand: #D4AF37;
+  --color-on-brand: #0A0A0A;
+  --color-brand-hover: #E5C152;
+  --color-brand-surface: rgba(212, 175, 55, 0.13);
+  --color-on-brand-surface: #F2D675;
+}
+
+/* Royal Crimson */
+:root[data-theme="light"][data-accent="crimson"] {
+  --color-brand: #BE123C;
+  --color-on-brand: #FFFFFF;
+  --color-brand-hover: #9F1239;
+  --color-brand-surface: #FFF1F2;
+  --color-on-brand-surface: #9F1239;
+}
+
+:root[data-theme="dark"][data-accent="crimson"],
+:root[data-theme="amoled"][data-accent="crimson"] {
+  --color-brand: #E11D48;
+  --color-on-brand: #FFFFFF;
+  --color-brand-hover: #F43F5E;
+  --color-brand-surface: rgba(225, 29, 72, 0.16);
+  --color-on-brand-surface: #FDA4AF;
+}
+
+/* Architectural Emerald */
+:root[data-theme="light"][data-accent="emerald"] {
+  --color-brand: #0F5C4D;
+  --color-on-brand: #FFFFFF;
+  --color-brand-hover: #0B463B;
+  --color-brand-surface: #ECFDF5;
+  --color-on-brand-surface: #065F46;
+}
+
+:root[data-theme="dark"][data-accent="emerald"],
+:root[data-theme="amoled"][data-accent="emerald"] {
+  --color-brand: #10B981;
+  --color-on-brand: #042F2E;
+  --color-brand-hover: #34D399;
+  --color-brand-surface: rgba(16, 185, 129, 0.14);
+  --color-on-brand-surface: #6EE7B7;
+}
+
 @layer base {
   html {
     font-family: var(--font-sans);
     background-color: var(--color-canvas);
     color: var(--color-ink);
+  }
+
+  body {
+    background-color: var(--color-canvas);
+    color: var(--color-on-canvas);
   }
 
   h1, h2, h3, h4 {
@@ -52,13 +183,18 @@
   button, a, select, input, textarea {
     outline-color: var(--color-brand);
   }
+
+  option {
+    background-color: var(--color-surface);
+    color: var(--color-ink);
+  }
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
 
-/* Subtle custom scrollbars for data tables and drawers */
+/* Theme-aware subtle scrollbars */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -69,22 +205,18 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #CBD5E1;
+  background: var(--color-line);
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #94A3B8;
+  background: var(--color-subtle);
 }
 
 /* Crisp compositor-only motion utilities */
 @keyframes aqar-fade-in {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 @keyframes aqar-view-in {
@@ -172,6 +304,10 @@
 
 .card-lift:hover {
   transform: translateY(-2px);
+  box-shadow: 0 8px 20px -10px rgba(0, 0, 0, 0.45);
+}
+
+:root[data-theme="light"] .card-lift:hover {
   box-shadow: 0 6px 16px -6px rgba(15, 23, 42, 0.08);
 }
 
@@ -181,13 +317,32 @@
   .animate-modal-in,
   .animate-drawer-in,
   .animate-toast-in {
-    animation: none !important;
+    animation: none;
   }
 
   .card-lift,
   .card-lift:hover {
-    transition: none !important;
-    transform: none !important;
+    transition: none;
+    transform: none;
   }
 }
 
+/* Clean print layout for shareable property brochures */
+@media print {
+  body {
+    background: #FFFFFF;
+    color: #0F172A;
+  }
+  .no-print {
+    display: none;
+  }
+  .print-brochure-sheet {
+    position: static;
+    box-shadow: none;
+    border: 1px solid #CBD5E1;
+    background: #FFFFFF;
+    color: #0F172A;
+    max-width: 100%;
+    margin: 0;
+  }
+}

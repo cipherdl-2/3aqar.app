@@ -169,8 +169,46 @@ export interface RegionItem {
   sortOrder: number;
 }
 
+export type BuyerRequestVisibility = 'network' | 'private';
+export type BuyerRequestStatus = 'open' | 'matched' | 'closed';
+
+export interface BuyerRequest {
+  id: string;
+  refCode: string;
+  ownerUid: string;
+  ownerOfficeId: string;
+  ownerOfficeName: string;
+  ownerHandle: string;
+  ownerWhatsapp: string;
+  visibility: BuyerRequestVisibility;
+  status: BuyerRequestStatus;
+  category: PropertyCategory;
+  transactionType: TransactionType;
+  regionId: string;
+  zoneNotes: string;
+  minPriceUsd: number;
+  maxPriceUsd: number;
+  minAreaSqm: number;
+  minRooms?: number;
+  preferredDeeds: DeedType[];
+  requiredFeatures: PropertyFeatureKey[];
+  notes: string;
+  createdAt?: unknown;
+  updatedAt?: unknown;
+}
+
+export interface CommissionPrefill {
+  priceUsd: number;
+  transactionType: TransactionType;
+  deedType: DeedType;
+  title?: string;
+  refCode?: string;
+}
+
 export type AppView =
   | 'market'
+  | 'demands'
+  | 'tools'
   | 'zones'
   | 'my-office'
   | 'offices'
@@ -207,6 +245,7 @@ export interface MarketFilters {
   minRooms: string;
   features: PropertyFeatureKey[];
   deedType: 'all' | DeedType;
+  onlySaved: boolean;
   viewMode: 'grid' | 'table';
 }
 

@@ -4,16 +4,19 @@ copyright: © 2026 3aqar.app
 
 directories:
   output: release
-  buildResources: build
+  buildResources: electron-assets
 
 files:
   - dist/**/*
   - electron/**/*
+  - electron-assets/icon.ico
+  - electron-assets/icon.png
   - package.json
 
 asar: true
 
 win:
+  icon: electron-assets/icon.ico
   target:
     - target: nsis
       arch:
@@ -27,8 +30,13 @@ nsis:
   createDesktopShortcut: true
   createStartMenuShortcut: true
   shortcutName: "عقاري عندك"
+  installerIcon: electron-assets/icon.ico
+  uninstallerIcon: electron-assets/icon.ico
+  installerHeaderIcon: electron-assets/icon.ico
+  deleteAppDataOnUninstall: false
 
 mac:
+  icon: electron-assets/icon.png
   category: public.app-category.business
   target:
     - dmg
@@ -36,6 +44,7 @@ mac:
   artifactName: "3aqar-app-${version}-mac-${arch}.${ext}"
 
 linux:
+  icon: electron-assets/icon.png
   category: Office
   target:
     - AppImage

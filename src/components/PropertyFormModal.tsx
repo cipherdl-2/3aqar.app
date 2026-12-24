@@ -263,7 +263,7 @@ export function PropertyFormModal({
   const categoryFeatures = FEATURE_BY_CATEGORY[category];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 backdrop-blur-[2px] p-4 animate-backdrop-in">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-[2px] p-4 animate-backdrop-in">
       <div className="absolute inset-0" onClick={onClose} aria-hidden="true" />
       <div className="relative z-10 w-full max-w-3xl max-h-[92vh] bg-surface rounded-xl border border-line shadow-xl flex flex-col overflow-hidden animate-modal-in">
         <div className="px-6 py-4 border-b border-line flex items-center justify-between">
@@ -706,7 +706,7 @@ export function PropertyFormModal({
                       type="button"
                       onClick={() => setImages((prev) => prev.filter((_, idx) => idx !== i))}
                       aria-label={ar ? 'حذف الصورة' : 'Remove photo'}
-                      className="absolute top-1 end-1 w-6 h-6 bg-ink/80 text-white rounded flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                      className="absolute top-1 end-1 w-6 h-6 bg-black/80 text-white rounded flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
                     >
                       <Trash2 className="w-3 h-3" />
                     </button>

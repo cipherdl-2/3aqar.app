@@ -1,9 +1,31 @@
 <!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" data-theme="amoled" data-accent="gold" class="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>عقاري عندك — منصة تعاون المكاتب العقارية في سوريا</title>
+    <script>
+      (function () {
+        try {
+          var mode = localStorage.getItem('aqar_theme_mode');
+          if (mode !== 'amoled' && mode !== 'dark' && mode !== 'light') {
+            mode = 'amoled';
+          }
+          var accent = localStorage.getItem('aqar_accent');
+          if (accent !== 'gold' && accent !== 'crimson' && accent !== 'emerald') {
+            accent = 'gold';
+          }
+          var root = document.documentElement;
+          root.setAttribute('data-theme', mode);
+          root.setAttribute('data-accent', accent);
+          if (mode === 'dark' || mode === 'amoled') {
+            root.classList.add('dark');
+          } else {
+            root.classList.remove('dark');
+          }
+        } catch (e) {}
+      })();
+    </script>
     <meta
       name="description"
       content="شبكة تعاونية للمكاتب العقارية في سوريا تبدأ من عربين بريف دمشق، مع ربط وقفل الملكية العقارية، تسعير بالدولار والليرة، تواصل واتساب مباشر، وإدارة الاشتراكات والمناطق."
@@ -13,8 +35,13 @@
       property="og:description"
       content="شبكة تعاونية للمكاتب العقارية في سوريا تبدأ من عربين بريف دمشق."
     />
+    <meta property="og:image" content="./assets/brand/icon-192.png" />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/x-icon" href="./favicon.ico" />
+    <link rel="icon" type="image/png" sizes="32x32" href="./assets/brand/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="./assets/brand/favicon-16.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="./assets/brand/apple-touch-icon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -22,7 +49,7 @@
       rel="stylesheet"
     />
   </head>
-  <body class="bg-[#F8FAFC] text-[#0F172A] antialiased selection:bg-[#0F5C4D]/15 selection:text-[#0F5C4D]">
+  <body class="bg-canvas text-on-canvas antialiased selection:bg-brand/20 selection:text-ink">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
